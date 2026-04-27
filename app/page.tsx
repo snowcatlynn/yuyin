@@ -1,0 +1,82 @@
+"use client"
+
+import { useState } from "react"
+import { FileText, CheckCircle, Settings } from "lucide-react"
+import { DispatchPanel } from "@/components/dispatch-panel"
+import { CompletePanel } from "@/components/complete-panel"
+import { AdminPanel } from "@/components/admin-panel"
+
+type Panel = "home" | "dispatch" | "complete" | "admin"
+
+export default function Home() {
+  const [currentPanel, setCurrentPanel] = useState<Panel>("home")
+
+  if (currentPanel === "dispatch") {
+    return <DispatchPanel onBack={() => setCurrentPanel("home")} />
+  }
+
+  if (currentPanel === "complete") {
+    return <CompletePanel onBack={() => setCurrentPanel("home")} />
+  }
+
+  if (currentPanel === "admin") {
+    return <AdminPanel onBack={() => setCurrentPanel("home")} />
+  }
+
+  return (
+    <main className="min-h-dvh flex flex-col items-center justify-center p-6 bg-muted/30">
+      <div className="w-full max-w-sm space-y-8">
+        {/* Logo/Title */}
+        <div className="text-center space-y-2">
+          <h1 className="text-2xl font-bold text-foreground">订单管理</h1>
+          <p className="text-sm text-muted-foreground">选择操作</p>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="space-y-4">
+          {/* 派单 - 客服用 */}
+          <button
+            onClick={() => setCurrentPanel("dispatch")}
+            className="w-full flex items-center gap-4 p-5 bg-card rounded-xl border border-border shadow-sm hover:shadow-md hover:border-primary/30 transition-all active:scale-[0.98]"
+          >
+            <div className="w-14 h-14 rounded-xl bg-blue-500/10 flex items-center justify-center">
+              <FileText className="w-7 h-7 text-blue-500" />
+            </div>
+            <div className="text-left">
+              <h2 className="text-lg font-semibold text-foreground">派单</h2>
+              <p className="text-sm text-muted-foreground">客服创建新订单</p>
+            </div>
+          </button>
+
+          {/* 结单 - 打手用 */}
+          <button
+            onClick={() => setCurrentPanel("complete")}
+            className="w-full flex items-center gap-4 p-5 bg-card rounded-xl border border-border shadow-sm hover:shadow-md hover:border-primary/30 transition-all active:scale-[0.98]"
+          >
+            <div className="w-14 h-14 rounded-xl bg-green-500/10 flex items-center justify-center">
+              <CheckCircle className="w-7 h-7 text-green-500" />
+            </div>
+            <div className="text-left">
+              <h2 className="text-lg font-semibold text-foreground">结单</h2>
+              <p className="text-sm text-muted-foreground">打手确认完成订单</p>
+            </div>
+          </button>
+
+          {/* 管理 - 管理员 */}
+          <button
+            onClick={() => setCurrentPanel("admin")}
+            className="w-full flex items-center gap-4 p-5 bg-card rounded-xl border border-border shadow-sm hover:shadow-md hover:border-primary/30 transition-all active:scale-[0.98]"
+          >
+            <div className="w-14 h-14 rounded-xl bg-amber-500/10 flex items-center justify-center">
+              <Settings className="w-7 h-7 text-amber-500" />
+            </div>
+            <div className="text-left">
+              <h2 className="text-lg font-semibold text-foreground">管理</h2>
+              <p className="text-sm text-muted-foreground">管理员查看所有数据</p>
+            </div>
+          </button>
+        </div>
+      </div>
+    </main>
+  )
+}
