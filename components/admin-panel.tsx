@@ -1,9 +1,10 @@
 "use client"
 
-import { useState } from "react"
-import { ArrowLeft, Search, Filter, CheckCircle, Clock, XCircle } from "lucide-react"
+import { useState, useMemo } from "react"
+import { ArrowLeft, Search, Filter, CheckCircle, Clock, XCircle, Calendar, Download, FileSpreadsheet } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { getOrders, updateOrderStatus, type Order } from "@/lib/store"
+import * as XLSX from "xlsx"
 
 interface AdminPanelProps {
   onBack: () => void
@@ -15,6 +16,8 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
   const [orders, setOrders] = useState(getOrders())
   const [filter, setFilter] = useState<FilterType>("all")
   const [search, setSearch] = useState("")
+  const [showExportModal, setShowExportModal] = useState(false)
+  const [exportDate, setExportDate] = useState(() => new Date().toISOString().slice(0, 10))
 
   const refreshOrders = () => {
     setOrders(getOrders())
@@ -55,6 +58,125 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
       }, 0),
   }
 
+  // 导出相关数据
+  const exportData = useMemo(() => {
+    const dateOrders = orders.filter(o => o.date === exportDate && o.status === "completed")
+    
+    // 订单明细
+    const orderDetails = dateOrders.map(o => ({
+      单号: o.orderNo,
+      日期: o.date,
+      类型: o.type,
+      老板: o.boss,
+      金额: o.price,
+      保底: o.guarantee,
+      陪玩: o.players.join(", "),
+      状态: "已完成"
+    }))
+
+    // 打手明细 - 每个打手每单一条记录
+    const playerDetails: { 单号: string; 日期: string; 类型: string; 打手: string; 分账金额: number }[] = []
+    dateOrders.forEach(o => {
+      o.players.forEach((player, i) => {
+        playerDetails.push({
+          单号: o.orderNo,
+          日期: o.date,
+          类型: o.type,
+          打手: player,
+          分账金额: o.splitAmount[i]
+        })
+      })
+    })
+
+    // 打手汇总
+    const playerSummaryMap = new Map<string, { count: number; total: number }>()
+    dateOrders.forEach(o => {
+      o.players.forEach((player, i) => {
+        const existing = playerSummaryMap.get(player) || { count: 0, total: 0 }
+        playerSummaryMap.set(player, {
+          count: existing.count + 1,
+          total: existing.total + o.splitAmount[i]
+        })
+      })
+    })
+    const playerSummary = Array.from(playerSummaryMap.entries()).map(([name, data]) => ({
+      打手: name,
+      接单数: data.count,
+      总收入: data.total
+    })).sort((a, b) => b.总收入 - a.总收入)
+
+    // 总计
+    const totalAmount = dateOrders.reduce((sum, o) => sum + o.price, 0)
+    const totalGuarantee = dateOrders.reduce((sum, o) => sum + o.guarantee, 0)
+    const totalPlayerIncome = playerSummary.reduce((sum, p) => sum + p.总收入, 0)
+
+    return {
+      orderDetails,
+      playerDetails,
+      playerSummary,
+      stats: {
+        orderCount: dateOrders.length,
+        totalAmount,
+        totalGuarantee,
+        totalPlayerIncome,
+        platformIncome: totalAmount - totalPlayerIncome
+      }
+    }
+  }, [orders, exportDate])
+
+  const handleExport = () => {
+    if (exportData.orderDetails.length === 0) {
+      alert("所选日期没有已完结的订单")
+      return
+    }
+
+    const wb = XLSX.utils.book_new()
+    
+    // Sheet 1: 订单明细
+    const ws1 = XLSX.utils.json_to_sheet(exportData.orderDetails)
+    ws1["!cols"] = [
+      { wch: 18 }, // 单号
+      { wch: 12 }, // 日期
+      { wch: 14 }, // 类型
+      { wch: 12 }, // 老板
+      { wch: 10 }, // 金额
+      { wch: 10 }, // 保底
+      { wch: 20 }, // 陪玩
+      { wch: 8 },  // 状态
+    ]
+    XLSX.utils.book_append_sheet(wb, ws1, "订单明细")
+
+    // Sheet 2: 打手明细
+    const ws2 = XLSX.utils.json_to_sheet(exportData.playerDetails)
+    ws2["!cols"] = [
+      { wch: 18 }, // 单号
+      { wch: 12 }, // 日期
+      { wch: 14 }, // 类型
+      { wch: 12 }, // 打手
+      { wch: 12 }, // 分账金额
+    ]
+    XLSX.utils.book_append_sheet(wb, ws2, "打手明细")
+
+    // Sheet 3: 打手汇总
+    const summaryWithTotal = [
+      ...exportData.playerSummary,
+      { 打手: "---", 接单数: "---", 总收入: "---" } as unknown as typeof exportData.playerSummary[0],
+      { 打手: "合计", 接单数: exportData.playerSummary.reduce((s, p) => s + p.接单数, 0), 总收入: exportData.stats.totalPlayerIncome }
+    ]
+    const ws3 = XLSX.utils.json_to_sheet(summaryWithTotal)
+    ws3["!cols"] = [
+      { wch: 12 }, // 打手
+      { wch: 10 }, // 接单数
+      { wch: 12 }, // 总收入
+    ]
+    XLSX.utils.book_append_sheet(wb, ws3, "打手汇总")
+
+    // 导出
+    const fileName = `账单_${exportDate}.xlsx`
+    XLSX.writeFile(wb, fileName)
+    setShowExportModal(false)
+  }
+
   const getStatusIcon = (status: Order["status"]) => {
     switch (status) {
       case "completed":
@@ -77,14 +199,28 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
     }
   }
 
+  const formatDate = (dateStr: string) => {
+    const d = new Date(dateStr)
+    return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`
+  }
+
   return (
     <div className="min-h-dvh flex flex-col bg-muted/30">
       {/* Header */}
-      <header className="sticky top-0 z-10 bg-card border-b border-border px-4 py-3 flex items-center gap-3">
-        <button onClick={onBack} className="p-1 -ml-1 hover:bg-muted rounded-lg transition-colors">
-          <ArrowLeft className="w-5 h-5" />
+      <header className="sticky top-0 z-10 bg-card border-b border-border px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <button onClick={onBack} className="p-1 -ml-1 hover:bg-muted rounded-lg transition-colors">
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <h1 className="text-lg font-semibold">管理</h1>
+        </div>
+        <button
+          onClick={() => setShowExportModal(true)}
+          className="flex items-center gap-2 px-3 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
+        >
+          <FileSpreadsheet className="w-4 h-4" />
+          导出账单
         </button>
-        <h1 className="text-lg font-semibold">管理</h1>
       </header>
 
       {/* Stats */}
@@ -207,6 +343,94 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
           ))
         )}
       </div>
+
+      {/* Export Modal */}
+      {showExportModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div 
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={() => setShowExportModal(false)}
+          />
+          <div className="relative bg-card rounded-2xl border border-border w-full max-w-md overflow-hidden shadow-xl">
+            {/* Modal Header */}
+            <div className="px-6 py-4 border-b border-border">
+              <h2 className="text-lg font-semibold">导出账单</h2>
+              <p className="text-sm text-muted-foreground mt-1">选择日期导出已完结订单的账单明细</p>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 space-y-6">
+              {/* Date Picker */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-foreground">选择日期</label>
+                <div className="relative">
+                  <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <input
+                    type="date"
+                    value={exportDate}
+                    onChange={e => setExportDate(e.target.value)}
+                    className="w-full h-12 pl-10 pr-4 rounded-xl border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                  />
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  已选择: {formatDate(exportDate)}
+                </p>
+              </div>
+
+              {/* Preview Stats */}
+              <div className="bg-muted/50 rounded-xl p-4 space-y-3">
+                <h3 className="text-sm font-medium text-foreground">预览统计</h3>
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">已完结订单:</span>
+                    <span className="font-medium">{exportData.stats.orderCount} 单</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">总金额:</span>
+                    <span className="font-medium">¥{exportData.stats.totalAmount}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">打手收入:</span>
+                    <span className="font-medium">¥{exportData.stats.totalPlayerIncome}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">平台收入:</span>
+                    <span className="font-medium text-green-600">¥{exportData.stats.platformIncome}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Export Info */}
+              <div className="text-sm text-muted-foreground space-y-1">
+                <p>导出文件将包含:</p>
+                <ul className="list-disc list-inside space-y-0.5 pl-2">
+                  <li>订单明细 (单号、类型、金额等)</li>
+                  <li>打手明细 (每单每人分账)</li>
+                  <li>打手汇总 (接单数、总收入)</li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="px-6 py-4 border-t border-border flex gap-3">
+              <button
+                onClick={() => setShowExportModal(false)}
+                className="flex-1 py-3 text-sm font-medium rounded-xl border border-border hover:bg-muted transition-colors"
+              >
+                取消
+              </button>
+              <button
+                onClick={handleExport}
+                disabled={exportData.stats.orderCount === 0}
+                className="flex-1 py-3 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                <Download className="w-4 h-4" />
+                导出 Excel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
