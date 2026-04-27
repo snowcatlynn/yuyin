@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect } from "react"
-import { ArrowLeft, Plus, X, Check, ChevronDown } from "lucide-react"
+import { ArrowLeft, Plus, X, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -30,6 +30,7 @@ export function DispatchPanel({ onBack }: DispatchPanelProps) {
   const [notes, setNotes] = useState("")
   const [submitted, setSubmitted] = useState(false)
   const [submittedOrderNo, setSubmittedOrderNo] = useState("")
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const playerInputRefs = useRef<(HTMLInputElement | null)[]>([])
 
@@ -70,14 +71,14 @@ export function DispatchPanel({ onBack }: DispatchPanelProps) {
     setCustomGuarantee("")
   }, [type])
 
-  // 陪玩搜索
-  const handlePlayerInput = (index: number, value: string) => {
+  // 陪玩搜索（异步）
+  const handlePlayerInput = async (index: number, value: string) => {
     const newPlayers = [...players]
     newPlayers[index] = value
     setPlayers(newPlayers)
     
     if (value.trim()) {
-      const suggestions = searchPlayers(value)
+      const suggestions = await searchPlayers(value)
       setPlayerSuggestions(suggestions)
       setActivePlayerIndex(index)
     } else {
@@ -104,7 +105,7 @@ export function DispatchPanel({ onBack }: DispatchPanelProps) {
     }
   }
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     const validPlayers = players.filter(p => p.trim())
     const amount = parseInt(currentAmount)
     
@@ -112,23 +113,31 @@ export function DispatchPanel({ onBack }: DispatchPanelProps) {
       return
     }
 
-    const perPerson = Math.floor(amount / validPlayers.length)
-    const orderNo = generateOrderNo()
+    setIsSubmitting(true)
 
-    addOrder({
-      orderNo,
-      date: new Date().toISOString().slice(0, 10),
-      type,
-      boss,
-      players: validPlayers,
-      amount: currentAmount,
-      guarantee: currentGuarantee || undefined,
-      splitAmount: validPlayers.map(() => perPerson),
-      notes,
-    })
+    try {
+      const perPerson = Math.floor(amount / validPlayers.length)
+      const orderNo = await generateOrderNo()
 
-    setSubmittedOrderNo(orderNo)
-    setSubmitted(true)
+      const result = await addOrder({
+        order_no: orderNo,
+        date: new Date().toISOString().slice(0, 10),
+        type,
+        boss,
+        players: validPlayers,
+        amount,
+        guarantee: currentGuarantee ? parseInt(currentGuarantee) : undefined,
+        split_amount: validPlayers.map(() => perPerson),
+        notes,
+      })
+
+      if (result) {
+        setSubmittedOrderNo(orderNo)
+        setSubmitted(true)
+      }
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   const resetForm = () => {
@@ -293,9 +302,9 @@ export function DispatchPanel({ onBack }: DispatchPanelProps) {
                       placeholder={`陪玩 ${index + 1}`}
                       value={player}
                       onChange={e => handlePlayerInput(index, e.target.value)}
-                      onFocus={() => {
+                      onFocus={async () => {
                         if (player.trim()) {
-                          const suggestions = searchPlayers(player)
+                          const suggestions = await searchPlayers(player)
                           setPlayerSuggestions(suggestions)
                           setActivePlayerIndex(index)
                         }
@@ -380,9 +389,9 @@ export function DispatchPanel({ onBack }: DispatchPanelProps) {
           <Button 
             onClick={handleSubmit} 
             className="w-full h-14 text-base font-semibold rounded-xl shadow-lg"
-            disabled={!type || !boss || players.filter(p => p.trim()).length === 0 || !currentAmount}
+            disabled={!type || !boss || players.filter(p => p.trim()).length === 0 || !currentAmount || isSubmitting}
           >
-            确认派单
+            {isSubmitting ? "提交中..." : "确认派单"}
           </Button>
         </div>
       </div>

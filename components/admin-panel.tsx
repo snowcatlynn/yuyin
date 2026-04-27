@@ -1,9 +1,9 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useEffect, useMemo, useCallback } from "react"
 import { ArrowLeft, Search, Filter, CheckCircle, Clock, XCircle, Calendar, Download, FileSpreadsheet } from "lucide-react"
 import { Input } from "@/components/ui/input"
-import { getOrders, updateOrderStatus, type Order } from "@/lib/store"
+import { getOrders, updateOrderStatus, getCompletedOrdersByDate, type Order } from "@/lib/store"
 import * as XLSX from "xlsx"
 
 interface AdminPanelProps {
@@ -13,18 +13,33 @@ interface AdminPanelProps {
 type FilterType = "all" | "pending" | "completed" | "cancelled"
 
 export function AdminPanel({ onBack }: AdminPanelProps) {
-  const [orders, setOrders] = useState(getOrders())
+  const [orders, setOrders] = useState<Order[]>([])
   const [filter, setFilter] = useState<FilterType>("all")
   const [search, setSearch] = useState("")
   const [showExportModal, setShowExportModal] = useState(false)
   const [exportDate, setExportDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [exportOrders, setExportOrders] = useState<Order[]>([])
+  const [isLoading, setIsLoading] = useState(true)
 
-  const refreshOrders = () => {
-    setOrders(getOrders())
-  }
+  const refreshOrders = useCallback(async () => {
+    const data = await getOrders()
+    setOrders(data)
+    setIsLoading(false)
+  }, [])
 
-  const handleStatusChange = (orderNo: string, status: Order["status"]) => {
-    updateOrderStatus(orderNo, status)
+  useEffect(() => {
+    refreshOrders()
+  }, [refreshOrders])
+
+  // 获取导出日期的订单
+  useEffect(() => {
+    if (showExportModal) {
+      getCompletedOrdersByDate(exportDate).then(setExportOrders)
+    }
+  }, [showExportModal, exportDate])
+
+  const handleStatusChange = async (orderNo: string, status: Order["status"]) => {
+    await updateOrderStatus(orderNo, status)
     refreshOrders()
   }
 
@@ -36,7 +51,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
     if (search) {
       const searchLower = search.toLowerCase()
       return (
-        order.orderNo.includes(search) ||
+        order.order_no.includes(search) ||
         order.boss.toLowerCase().includes(searchLower) ||
         order.players.some(p => p.toLowerCase().includes(searchLower))
       )
@@ -46,56 +61,54 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
   })
 
   // 统计数据
-  const stats = {
-    total: orders.length,
-    pending: orders.filter(o => o.status === "pending").length,
-    completed: orders.filter(o => o.status === "completed").length,
-    todayAmount: orders
-      .filter(o => o.date === new Date().toISOString().slice(0, 10))
-      .reduce((sum, o) => {
-        const match = o.amount.match(/^(\d+)/)
-        return sum + (match ? parseInt(match[1]) : 0)
-      }, 0),
-  }
+  const stats = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10)
+    return {
+      total: orders.length,
+      pending: orders.filter(o => o.status === "pending").length,
+      completed: orders.filter(o => o.status === "completed").length,
+      todayAmount: orders
+        .filter(o => o.date === today)
+        .reduce((sum, o) => sum + Number(o.amount), 0),
+    }
+  }, [orders])
 
   // 导出相关数据
   const exportData = useMemo(() => {
-    const dateOrders = orders.filter(o => o.date === exportDate && o.status === "completed")
-    
     // 订单明细
-    const orderDetails = dateOrders.map(o => ({
-      单号: o.orderNo,
+    const orderDetails = exportOrders.map(o => ({
+      单号: o.order_no,
       日期: o.date,
       类型: o.type,
       老板: o.boss,
-      金额: o.price,
-      保底: o.guarantee,
+      金额: o.amount,
+      保底: o.guarantee || "",
       陪玩: o.players.join(", "),
       状态: "已完成"
     }))
 
     // 打手明细 - 每个打手每单一条记录
     const playerDetails: { 单号: string; 日期: string; 类型: string; 打手: string; 分账金额: number }[] = []
-    dateOrders.forEach(o => {
+    exportOrders.forEach(o => {
       o.players.forEach((player, i) => {
         playerDetails.push({
-          单号: o.orderNo,
+          单号: o.order_no,
           日期: o.date,
           类型: o.type,
           打手: player,
-          分账金额: o.splitAmount[i]
+          分账金额: o.split_amount[i]
         })
       })
     })
 
     // 打手汇总
     const playerSummaryMap = new Map<string, { count: number; total: number }>()
-    dateOrders.forEach(o => {
+    exportOrders.forEach(o => {
       o.players.forEach((player, i) => {
         const existing = playerSummaryMap.get(player) || { count: 0, total: 0 }
         playerSummaryMap.set(player, {
           count: existing.count + 1,
-          total: existing.total + o.splitAmount[i]
+          total: existing.total + o.split_amount[i]
         })
       })
     })
@@ -106,8 +119,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
     })).sort((a, b) => b.总收入 - a.总收入)
 
     // 总计
-    const totalAmount = dateOrders.reduce((sum, o) => sum + o.price, 0)
-    const totalGuarantee = dateOrders.reduce((sum, o) => sum + o.guarantee, 0)
+    const totalAmount = exportOrders.reduce((sum, o) => sum + Number(o.amount), 0)
     const totalPlayerIncome = playerSummary.reduce((sum, p) => sum + p.总收入, 0)
 
     return {
@@ -115,14 +127,13 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
       playerDetails,
       playerSummary,
       stats: {
-        orderCount: dateOrders.length,
+        orderCount: exportOrders.length,
         totalAmount,
-        totalGuarantee,
         totalPlayerIncome,
         platformIncome: totalAmount - totalPlayerIncome
       }
     }
-  }, [orders, exportDate])
+  }, [exportOrders])
 
   const handleExport = () => {
     if (exportData.orderDetails.length === 0) {
@@ -202,6 +213,14 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr)
     return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-dvh flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+      </div>
+    )
   }
 
   return (
@@ -295,10 +314,10 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
               <div className="p-4">
                 <div className="flex justify-between items-start mb-3">
                   <div>
-                    <p className="font-mono text-sm text-muted-foreground">{order.orderNo}</p>
+                    <p className="font-mono text-sm text-muted-foreground">{order.order_no}</p>
                     <p className="font-medium mt-0.5">{order.boss}</p>
                   </div>
-                  <p className="text-lg font-bold">{order.amount}</p>
+                  <p className="text-lg font-bold">¥{order.amount}</p>
                 </div>
 
                 <div className="flex items-center gap-2 text-sm">
@@ -316,7 +335,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
                   <span className="text-muted-foreground">分账:</span>
                   {order.players.map((player, i) => (
                     <span key={i} className="text-foreground">
-                      {player} ¥{order.splitAmount[i]}
+                      {player} ¥{order.split_amount[i]}
                     </span>
                   ))}
                 </div>
@@ -326,13 +345,13 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
               {order.status === "pending" && (
                 <div className="px-4 py-3 border-t border-border flex gap-2">
                   <button
-                    onClick={() => handleStatusChange(order.orderNo, "completed")}
+                    onClick={() => handleStatusChange(order.order_no, "completed")}
                     className="flex-1 py-2 text-sm font-medium rounded-lg bg-green-500/10 text-green-600 hover:bg-green-500/20 transition-colors"
                   >
                     标记完成
                   </button>
                   <button
-                    onClick={() => handleStatusChange(order.orderNo, "cancelled")}
+                    onClick={() => handleStatusChange(order.order_no, "cancelled")}
                     className="flex-1 py-2 text-sm font-medium rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors"
                   >
                     取消订单

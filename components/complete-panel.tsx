@@ -16,9 +16,10 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
   const [notFound, setNotFound] = useState(false)
   const [completed, setCompleted] = useState(false)
   const [isSearching, setIsSearching] = useState(false)
+  const [isCompleting, setIsCompleting] = useState(false)
 
   // 自动搜索，输入后延迟 500ms
-  const searchOrder = useCallback((value: string) => {
+  const searchOrder = useCallback(async (value: string) => {
     const trimmed = value.trim()
     if (!trimmed) {
       setSearchedOrder(null)
@@ -27,9 +28,8 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
     }
 
     setIsSearching(true)
-    // 模拟搜索延迟
-    setTimeout(() => {
-      const order = getOrderByNo(trimmed)
+    try {
+      const order = await getOrderByNo(trimmed)
       if (order) {
         setSearchedOrder(order)
         setNotFound(false)
@@ -37,8 +37,9 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
         setSearchedOrder(null)
         setNotFound(true)
       }
+    } finally {
       setIsSearching(false)
-    }, 300)
+    }
   }, [])
 
   useEffect(() => {
@@ -48,10 +49,17 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
     return () => clearTimeout(timer)
   }, [orderNo, searchOrder])
 
-  const handleComplete = () => {
+  const handleComplete = async () => {
     if (searchedOrder) {
-      completeOrder(searchedOrder.orderNo, searchedOrder.players[0] || "未知")
-      setCompleted(true)
+      setIsCompleting(true)
+      try {
+        const result = await completeOrder(searchedOrder.order_no, searchedOrder.players[0] || "未知")
+        if (result) {
+          setCompleted(true)
+        }
+      } finally {
+        setIsCompleting(false)
+      }
     }
   }
 
@@ -68,7 +76,7 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
           </div>
           <div className="space-y-2">
             <h2 className="text-2xl font-bold text-foreground">结单成功</h2>
-            <p className="text-muted-foreground font-mono">{searchedOrder?.orderNo}</p>
+            <p className="text-muted-foreground font-mono">{searchedOrder?.order_no}</p>
           </div>
           <div className="space-y-3 pt-4">
             <Button 
@@ -170,7 +178,7 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
                   )}
                 </span>
                 <span className="font-mono text-sm text-muted-foreground">
-                  {searchedOrder.orderNo}
+                  {searchedOrder.order_no}
                 </span>
               </div>
 
@@ -219,7 +227,7 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
                         className="inline-flex items-center gap-2 px-4 py-2 bg-muted/80 rounded-xl text-sm"
                       >
                         <span className="font-medium text-foreground">{player}</span>
-                        <span className="text-primary font-semibold">¥{searchedOrder.splitAmount[i]}</span>
+                        <span className="text-primary font-semibold">¥{searchedOrder.split_amount[i]}</span>
                       </span>
                     ))}
                   </div>
@@ -230,13 +238,14 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
                   <Button 
                     onClick={handleComplete} 
                     className="w-full h-14 text-base font-semibold rounded-xl mt-4 bg-green-500 hover:bg-green-600 text-white shadow-lg shadow-green-500/25"
+                    disabled={isCompleting}
                   >
                     <CheckCircle className="w-5 h-5 mr-2" />
-                    标记结单
+                    {isCompleting ? "处理中..." : "标记结单"}
                   </Button>
                 ) : (
                   <div className="text-center text-sm text-muted-foreground pt-2">
-                    已于 {new Date(searchedOrder.completedAt!).toLocaleString("zh-CN")} 完成
+                    已于 {new Date(searchedOrder.completed_at!).toLocaleString("zh-CN")} 完成
                   </div>
                 )}
               </div>
