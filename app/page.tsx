@@ -3,12 +3,13 @@
 import { useState } from "react"
 import { FileText, CheckCircle, Settings, UserPlus } from "lucide-react"
 import DispatchAuthPanel from "@/components/dispatch-auth-panel"
+import AdminAuthPanel from "@/components/admin-auth-panel"
 import { DispatchPanel } from "@/components/dispatch-panel"
 import { CompletePanel } from "@/components/complete-panel"
 import { AdminPanel } from "@/components/admin-panel"
 import { InternalOrderPanel } from "@/components/internal-order-panel"
 
-type Panel = "home" | "dispatch-auth" | "dispatch" | "internal" | "complete" | "admin"
+type Panel = "home" | "dispatch-auth" | "dispatch" | "internal" | "complete" | "admin" | "admin-auth"
 
 export default function Home() {
   const [currentPanel, setCurrentPanel] = useState<Panel>("home")
@@ -24,6 +25,16 @@ export default function Home() {
     }
 
     setCurrentPanel("dispatch-auth")
+  }
+
+  const openAdminPanel = async () => {
+    const response = await fetch("/api/auth/admin-session", { cache: "no-store" })
+    if (response.ok) {
+      setCurrentPanel("admin")
+      return
+    }
+
+    setCurrentPanel("admin-auth")
   }
 
   if (currentPanel === "dispatch") {
@@ -57,6 +68,15 @@ export default function Home() {
 
   if (currentPanel === "admin") {
     return <AdminPanel onBack={() => setCurrentPanel("home")} />
+  }
+
+  if (currentPanel === "admin-auth") {
+    return (
+      <AdminAuthPanel
+        onBack={() => setCurrentPanel("home")}
+        onSuccess={() => setCurrentPanel("admin")}
+      />
+    )
   }
 
   if (currentPanel === "internal") {
@@ -118,7 +138,7 @@ export default function Home() {
 
           {/* 管理 - 管理员 */}
           <button
-            onClick={() => setCurrentPanel("admin")}
+            onClick={openAdminPanel}
             className="w-full flex items-center gap-4 p-5 bg-card rounded-xl border border-border shadow-sm hover:shadow-md hover:border-primary/30 transition-all active:scale-[0.98]"
           >
             <div className="w-14 h-14 rounded-xl bg-amber-500/10 flex items-center justify-center">
