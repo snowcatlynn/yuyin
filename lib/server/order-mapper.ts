@@ -1,0 +1,27 @@
+import type { Order } from "@/lib/order-types"
+import type { Order as PrismaOrder } from "@/src/generated/prisma/client"
+
+export function toOrderDTO(order: PrismaOrder): Order {
+  return {
+    id: order.id,
+    order_no: order.orderNo,
+    date: order.date.toISOString().slice(0, 10),
+    type: order.type,
+    boss: order.boss,
+    created_by: order.createdBy ?? undefined,
+    players: order.players,
+    amount: Number(order.amount),
+    guarantee: order.guarantee == null ? undefined : Number(order.guarantee),
+    split_amount: order.splitAmount.map((value: any) => Number(value)),
+    status: order.status as Order["status"],
+    created_at: order.createdAt.toISOString(),
+    completed_at: order.completedAt?.toISOString(),
+    completed_by: order.completedBy ?? undefined,
+    notes: order.notes ?? undefined,
+  }
+}
+
+export function parseDateOnly(input: string): Date {
+  return new Date(`${input}T00:00:00.000Z`)
+}
+

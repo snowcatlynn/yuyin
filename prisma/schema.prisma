@@ -1,0 +1,55 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Order {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderNo     String    @unique @map("order_no")
+  date        DateTime  @db.Date
+  type        String
+  boss        String
+  createdBy   String?   @map("created_by")
+  players     String[]  @default([])
+  amount      Decimal   @db.Decimal(10, 2)
+  guarantee   Decimal?  @db.Decimal(10, 2)
+  splitAmount Decimal[] @default([]) @map("split_amount") @db.Decimal(10, 2)
+  status      String    @default("pending")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(6)
+  completedBy String?   @map("completed_by")
+  notes       String?
+
+  @@index([orderNo], map: "idx_orders_order_no")
+  @@index([date], map: "idx_orders_date")
+  @@index([status], map: "idx_orders_status")
+  @@map("orders")
+}
+
+model OrderType {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code      String   @unique
+  name      String   @unique
+  isSystem  Boolean  @default(false) @map("is_system")
+  enabled   Boolean  @default(true)
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([enabled, sortOrder], map: "idx_order_types_enabled_sort_order")
+  @@index([code], map: "idx_order_types_code")
+  @@map("order_types")
+}
+
+model Player {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @unique
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([name], map: "idx_players_name")
+  @@map("players")
+}

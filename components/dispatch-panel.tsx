@@ -8,22 +8,28 @@ import { Label } from "@/components/ui/label"
 import { 
   addOrder, 
   generateOrderNo, 
-  ORDER_TYPES, 
-  ORDER_TYPE_PACKAGES, 
+  DEFAULT_ORDER_TYPES,
+  ORDER_TYPE_PACKAGES_BY_CODE,
+  getOrderTypes,
+  searchBosses,
   searchPlayers,
   type Package 
 } from "@/lib/store"
+import type { OrderType } from "@/lib/order-types"
 
 interface DispatchPanelProps {
   onBack: () => void
+  dispatcherName?: string
 }
 
-export function DispatchPanel({ onBack }: DispatchPanelProps) {
-  const [type, setType] = useState("")
+export function DispatchPanel({ onBack, dispatcherName }: DispatchPanelProps) {
+  const [orderTypes, setOrderTypes] = useState<OrderType[]>(DEFAULT_ORDER_TYPES)
+  const [typeCode, setTypeCode] = useState("")
   const [selectedPackage, setSelectedPackage] = useState<Package | null>(null)
   const [customPrice, setCustomPrice] = useState("")
   const [customGuarantee, setCustomGuarantee] = useState("")
   const [boss, setBoss] = useState("")
+  const [bossSuggestions, setBossSuggestions] = useState<string[]>([])
   const [players, setPlayers] = useState<string[]>([""])
   const [playerSuggestions, setPlayerSuggestions] = useState<string[]>([])
   const [activePlayerIndex, setActivePlayerIndex] = useState<number | null>(null)
@@ -31,12 +37,15 @@ export function DispatchPanel({ onBack }: DispatchPanelProps) {
   const [submitted, setSubmitted] = useState(false)
   const [submittedOrderNo, setSubmittedOrderNo] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isLoadingTypes, setIsLoadingTypes] = useState(true)
 
   const playerInputRefs = useRef<(HTMLInputElement | null)[]>([])
 
+  const selectedType = orderTypes.find((item) => item.code === typeCode)
+
   // 获取当前选中类型的套餐
-  const currentPackages = type ? ORDER_TYPE_PACKAGES[type] : []
-  const isCustomType = type === "自定义"
+  const currentPackages = selectedType ? ORDER_TYPE_PACKAGES_BY_CODE[selectedType.code] || [] : []
+  const isCustomType = Boolean(selectedType && currentPackages.length === 0)
 
   // 计算当前金额
   const currentAmount = isCustomType 
@@ -64,12 +73,30 @@ export function DispatchPanel({ onBack }: DispatchPanelProps) {
 
   const splitPreview = getSplitPreview()
 
+  useEffect(() => {
+    let active = true
+
+    const loadOrderTypes = async () => {
+      const types = await getOrderTypes()
+      if (!active) return
+
+      setOrderTypes(types)
+      setIsLoadingTypes(false)
+    }
+
+    loadOrderTypes()
+
+    return () => {
+      active = false
+    }
+  }, [])
+
   // 类型变更时重置套餐
   useEffect(() => {
     setSelectedPackage(null)
     setCustomPrice("")
     setCustomGuarantee("")
-  }, [type])
+  }, [typeCode])
 
   // 陪玩搜索（异步）
   const handlePlayerInput = async (index: number, value: string) => {
@@ -85,6 +112,22 @@ export function DispatchPanel({ onBack }: DispatchPanelProps) {
       setPlayerSuggestions([])
       setActivePlayerIndex(null)
     }
+  }
+
+  const handleBossInput = async (value: string) => {
+    setBoss(value)
+
+    if (value.trim()) {
+      const suggestions = await searchBosses(value)
+      setBossSuggestions(suggestions)
+    } else {
+      setBossSuggestions([])
+    }
+  }
+
+  const selectBossSuggestion = (suggestion: string) => {
+    setBoss(suggestion)
+    setBossSuggestions([])
   }
 
   const selectPlayerSuggestion = (index: number, suggestion: string) => {
@@ -109,7 +152,7 @@ export function DispatchPanel({ onBack }: DispatchPanelProps) {
     const validPlayers = players.filter(p => p.trim())
     const amount = parseInt(currentAmount)
     
-    if (!type || !boss || validPlayers.length === 0 || !amount) {
+    if (!selectedType || !boss || validPlayers.length === 0 || !amount) {
       return
     }
 
@@ -122,7 +165,7 @@ export function DispatchPanel({ onBack }: DispatchPanelProps) {
       const result = await addOrder({
         order_no: orderNo,
         date: new Date().toISOString().slice(0, 10),
-        type,
+        type: selectedType.name,
         boss,
         players: validPlayers,
         amount,
@@ -141,7 +184,7 @@ export function DispatchPanel({ onBack }: DispatchPanelProps) {
   }
 
   const resetForm = () => {
-    setType("")
+    setTypeCode("")
     setSelectedPackage(null)
     setCustomPrice("")
     setCustomGuarantee("")
@@ -162,6 +205,7 @@ export function DispatchPanel({ onBack }: DispatchPanelProps) {
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
             <h2 className="text-2xl font-bold text-foreground">派单成功</h2>
             <p className="text-muted-foreground mt-2">单号: {submittedOrderNo}</p>
+            {dispatcherName && <p className="text-sm text-muted-foreground mt-1">by: {dispatcherName}</p>}
           </div>
           <div className="space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-500 delay-150">
             <Button onClick={resetForm} className="w-full h-12 text-base">
@@ -183,7 +227,10 @@ export function DispatchPanel({ onBack }: DispatchPanelProps) {
         <button onClick={onBack} className="p-2 -ml-2 hover:bg-muted rounded-xl transition-colors">
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <h1 className="text-lg font-semibold">派单</h1>
+        <div className="flex flex-col">
+          <h1 className="text-lg font-semibold">派单</h1>
+          {dispatcherName && <p className="text-xs text-muted-foreground">当前客服：{dispatcherName}</p>}
+        </div>
       </header>
 
       {/* Form */}
@@ -193,25 +240,39 @@ export function DispatchPanel({ onBack }: DispatchPanelProps) {
           {/* 订单类型 */}
           <div className="bg-card rounded-2xl border border-border p-5 space-y-4 shadow-sm">
             <h3 className="font-semibold text-foreground">订单类型</h3>
+            {isLoadingTypes && (
+              <p className="text-sm text-muted-foreground">正在加载订单类型...</p>
+            )}
             <div className="grid grid-cols-2 gap-2">
-              {ORDER_TYPES.map(t => (
+              {orderTypes.filter((t) => t.enabled).map(t => (
                 <button
-                  key={t}
-                  onClick={() => setType(t)}
+                  key={t.id}
+                  onClick={() => setTypeCode(t.code)}
                   className={`px-4 py-3 rounded-xl text-sm font-medium transition-all ${
-                    type === t
+                    typeCode === t.code
                       ? "bg-primary text-primary-foreground shadow-md scale-[1.02]"
                       : "bg-muted/50 hover:bg-muted text-foreground border border-transparent hover:border-border"
                   }`}
                 >
-                  {t}
+                  <div className="flex flex-col items-center gap-1">
+                    <span>{t.name}</span>
+                    {ORDER_TYPE_PACKAGES_BY_CODE[t.code]?.length ? (
+                      <span className={`text-[11px] ${typeCode === t.code ? "text-primary-foreground/75" : "text-muted-foreground"}`}>
+                        套餐
+                      </span>
+                    ) : (
+                      <span className={`text-[11px] ${typeCode === t.code ? "text-primary-foreground/75" : "text-muted-foreground"}`}>
+                        自定义
+                      </span>
+                    )}
+                  </div>
                 </button>
               ))}
             </div>
           </div>
 
           {/* 套餐选择 */}
-          {type && !isCustomType && currentPackages.length > 0 && (
+           {selectedType && !isCustomType && currentPackages.length > 0 && (
             <div className="bg-card rounded-2xl border border-border p-5 space-y-4 shadow-sm animate-in fade-in slide-in-from-top-2 duration-300">
               <h3 className="font-semibold text-foreground">选择套餐</h3>
               <div className="grid grid-cols-3 gap-2">
@@ -239,9 +300,10 @@ export function DispatchPanel({ onBack }: DispatchPanelProps) {
           )}
 
           {/* 自定义金额 */}
-          {isCustomType && (
+          {selectedType && isCustomType && (
             <div className="bg-card rounded-2xl border border-border p-5 space-y-4 shadow-sm animate-in fade-in slide-in-from-top-2 duration-300">
-              <h3 className="font-semibold text-foreground">自定义金额</h3>
+              <h3 className="font-semibold text-foreground">{selectedType.name} 金额</h3>
+              <p className="text-sm text-muted-foreground">当前类型未配置套餐，请手动输入金额。</p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
                   <Label htmlFor="customPrice" className="text-muted-foreground">价格</Label>
@@ -272,12 +334,39 @@ export function DispatchPanel({ onBack }: DispatchPanelProps) {
           {/* 老板信息 */}
           <div className="bg-card rounded-2xl border border-border p-5 space-y-4 shadow-sm">
             <h3 className="font-semibold text-foreground">老板</h3>
-            <Input 
-              placeholder="输入老板名称" 
-              value={boss} 
-              onChange={e => setBoss(e.target.value)}
-              className="h-12 text-base"
-            />
+            <div className="relative">
+              <Input 
+                placeholder="输入老板名称" 
+                value={boss} 
+                onChange={e => handleBossInput(e.target.value)}
+                onFocus={async () => {
+                  if (boss.trim()) {
+                    const suggestions = await searchBosses(boss)
+                    setBossSuggestions(suggestions)
+                  }
+                }}
+                onBlur={() => {
+                  setTimeout(() => {
+                    setBossSuggestions([])
+                  }, 200)
+                }}
+                className="h-12 text-base"
+              />
+
+              {bossSuggestions.length > 0 && boss.trim() && (
+                <div className="absolute z-20 top-full left-0 right-0 mt-1 bg-card border border-border rounded-xl shadow-lg overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+                  {bossSuggestions.map((suggestion, index) => (
+                    <button
+                      key={index}
+                      onClick={() => selectBossSuggestion(suggestion)}
+                      className="w-full px-4 py-3 text-left hover:bg-muted transition-colors text-foreground"
+                    >
+                      {suggestion}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* 陪玩信息 */}
@@ -389,7 +478,7 @@ export function DispatchPanel({ onBack }: DispatchPanelProps) {
           <Button 
             onClick={handleSubmit} 
             className="w-full h-14 text-base font-semibold rounded-xl shadow-lg"
-            disabled={!type || !boss || players.filter(p => p.trim()).length === 0 || !currentAmount || isSubmitting}
+            disabled={!selectedType || !boss || players.filter(p => p.trim()).length === 0 || !currentAmount || isSubmitting}
           >
             {isSubmitting ? "提交中..." : "确认派单"}
           </Button>

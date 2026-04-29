@@ -22,6 +22,19 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## 环境变量
+
+派单页面登录使用 `DISPATCH_ACCOUNTS`，格式为：
+
+```env
+DISPATCH_ACCOUNTS=xiaohe:abc1234,alice:xxx123
+```
+
+说明：
+- 支持逗号、分号或换行分隔多个账号
+- 只需要在前端输入密码，服务端会根据密码匹配对应客服名
+- 系统会在订单中记录 `created_by`，管理界面可见，其他页面不展示
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 ## Learn More
@@ -33,3 +46,4 @@ To learn more, take a look at the following resources:
 - [v0 Documentation](https://v0.app/docs) - learn about v0 and how to use it.
 
 <a href="https://v0.app/chat/api/kiro/clone/binaryYuki/yu-yin" alt="Open in Kiro"><img src="https://pdgvvgmkdvyeydso.public.blob.vercel-storage.com/open%20in%20kiro.svg?sanitize=true" /></a>
+

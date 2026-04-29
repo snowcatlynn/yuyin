@@ -2,17 +2,43 @@
 
 import { useState } from "react"
 import { FileText, CheckCircle, Settings } from "lucide-react"
+import { DispatchAuthPanel } from "@/components/dispatch-auth-panel"
 import { DispatchPanel } from "@/components/dispatch-panel"
 import { CompletePanel } from "@/components/complete-panel"
 import { AdminPanel } from "@/components/admin-panel"
 
-type Panel = "home" | "dispatch" | "complete" | "admin"
+type Panel = "home" | "dispatch-auth" | "dispatch" | "complete" | "admin"
 
 export default function Home() {
   const [currentPanel, setCurrentPanel] = useState<Panel>("home")
+  const [dispatchUserName, setDispatchUserName] = useState("")
+
+  const openDispatchPanel = async () => {
+    const response = await fetch("/api/auth/dispatch-session", { cache: "no-store" })
+    if (response.ok) {
+      const data = (await response.json()) as { name: string }
+      setDispatchUserName(data.name)
+      setCurrentPanel("dispatch")
+      return
+    }
+
+    setCurrentPanel("dispatch-auth")
+  }
 
   if (currentPanel === "dispatch") {
-    return <DispatchPanel onBack={() => setCurrentPanel("home")} />
+    return <DispatchPanel onBack={() => setCurrentPanel("home")} dispatcherName={dispatchUserName} />
+  }
+
+  if (currentPanel === "dispatch-auth") {
+    return (
+      <DispatchAuthPanel
+        onBack={() => setCurrentPanel("home")}
+        onSuccess={(name) => {
+          setDispatchUserName(name)
+          setCurrentPanel("dispatch")
+        }}
+      />
+    )
   }
 
   if (currentPanel === "complete") {
@@ -36,7 +62,7 @@ export default function Home() {
         <div className="space-y-4">
           {/* 派单 - 客服用 */}
           <button
-            onClick={() => setCurrentPanel("dispatch")}
+            onClick={openDispatchPanel}
             className="w-full flex items-center gap-4 p-5 bg-card rounded-xl border border-border shadow-sm hover:shadow-md hover:border-primary/30 transition-all active:scale-[0.98]"
           >
             <div className="w-14 h-14 rounded-xl bg-blue-500/10 flex items-center justify-center">

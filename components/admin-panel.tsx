@@ -3,7 +3,17 @@
 import { useState, useEffect, useMemo, useCallback } from "react"
 import { ArrowLeft, Search, Filter, CheckCircle, Clock, XCircle, Calendar, Download, FileSpreadsheet } from "lucide-react"
 import { Input } from "@/components/ui/input"
-import { getOrders, updateOrderStatus, getCompletedOrdersByDate, type Order } from "@/lib/store"
+import {
+  DEFAULT_ORDER_TYPES,
+  createOrderType,
+  getCompletedOrdersByDate,
+  getOrderTypes,
+  getOrders,
+  updateOrderStatus,
+  updateOrderType,
+  type OrderType,
+  type Order,
+} from "@/lib/store"
 import * as XLSX from "xlsx"
 
 interface AdminPanelProps {
@@ -14,12 +24,18 @@ type FilterType = "all" | "pending" | "completed" | "cancelled"
 
 export function AdminPanel({ onBack }: AdminPanelProps) {
   const [orders, setOrders] = useState<Order[]>([])
+  const [orderTypes, setOrderTypes] = useState<OrderType[]>(DEFAULT_ORDER_TYPES)
   const [filter, setFilter] = useState<FilterType>("all")
   const [search, setSearch] = useState("")
   const [showExportModal, setShowExportModal] = useState(false)
   const [exportDate, setExportDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [exportOrders, setExportOrders] = useState<Order[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [isLoadingTypes, setIsLoadingTypes] = useState(true)
+  const [newTypeName, setNewTypeName] = useState("")
+  const [editingTypeId, setEditingTypeId] = useState<string | null>(null)
+  const [editingTypeName, setEditingTypeName] = useState("")
+  const [typeActionLoadingId, setTypeActionLoadingId] = useState<string | null>(null)
 
   const refreshOrders = useCallback(async () => {
     const data = await getOrders()
@@ -27,9 +43,19 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
     setIsLoading(false)
   }, [])
 
+  const refreshOrderTypes = useCallback(async () => {
+    const data = await getOrderTypes()
+    setOrderTypes(data)
+    setIsLoadingTypes(false)
+  }, [])
+
   useEffect(() => {
     refreshOrders()
   }, [refreshOrders])
+
+  useEffect(() => {
+    refreshOrderTypes()
+  }, [refreshOrderTypes])
 
   // 获取导出日期的订单
   useEffect(() => {
@@ -43,6 +69,62 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
     refreshOrders()
   }
 
+  const handleCreateOrderType = async () => {
+    const name = newTypeName.trim()
+    if (!name) return
+
+    const created = await createOrderType(name)
+    if (!created) {
+      alert("新增订单类型失败，请稍后重试")
+      return
+    }
+
+    setNewTypeName("")
+    refreshOrderTypes()
+  }
+
+  const handleStartEditType = (orderType: OrderType) => {
+    setEditingTypeId(orderType.id)
+    setEditingTypeName(orderType.name)
+  }
+
+  const handleCancelEditType = () => {
+    setEditingTypeId(null)
+    setEditingTypeName("")
+  }
+
+  const handleSaveEditType = async (orderType: OrderType) => {
+    const name = editingTypeName.trim()
+    if (!name) return
+
+    setTypeActionLoadingId(orderType.id)
+    const updated = await updateOrderType(orderType.id, { name })
+    setTypeActionLoadingId(null)
+
+    if (!updated) {
+      alert("修改订单类型失败，请稍后重试")
+      return
+    }
+
+    handleCancelEditType()
+    refreshOrderTypes()
+  }
+
+  const handleToggleOrderTypeEnabled = async (orderType: OrderType) => {
+    if (orderType.is_system) return
+
+    setTypeActionLoadingId(orderType.id)
+    const updated = await updateOrderType(orderType.id, { enabled: !orderType.enabled })
+    setTypeActionLoadingId(null)
+
+    if (!updated) {
+      alert("更新订单类型状态失败，请稍后重试")
+      return
+    }
+
+    refreshOrderTypes()
+  }
+
   const filteredOrders = orders.filter(order => {
     // 状态筛选
     if (filter !== "all" && order.status !== filter) return false
@@ -52,6 +134,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
       const searchLower = search.toLowerCase()
       return (
         order.order_no.includes(search) ||
+        order.type.toLowerCase().includes(searchLower) ||
         order.boss.toLowerCase().includes(searchLower) ||
         order.players.some(p => p.toLowerCase().includes(searchLower))
       )
@@ -81,6 +164,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
       日期: o.date,
       类型: o.type,
       老板: o.boss,
+      下单人: o.created_by || "",
       金额: o.amount,
       保底: o.guarantee || "",
       陪玩: o.players.join(", "),
@@ -150,6 +234,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
       { wch: 12 }, // 日期
       { wch: 14 }, // 类型
       { wch: 12 }, // 老板
+      { wch: 12 }, // 下单人
       { wch: 10 }, // 金额
       { wch: 10 }, // 保底
       { wch: 20 }, // 陪玩
@@ -262,6 +347,113 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
         </div>
       </div>
 
+      {/* Order Type Management */}
+      <div className="px-4 pb-4">
+        <div className="bg-card rounded-2xl border border-border p-4 space-y-4 shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold">订单类型管理</h2>
+              <p className="text-sm text-muted-foreground">新增后会同步到派单页，停用后将不再展示。</p>
+            </div>
+            <span className="text-xs text-muted-foreground whitespace-nowrap">共 {orderTypes.length} 项</span>
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              placeholder="输入新订单类型名称"
+              value={newTypeName}
+              onChange={(e) => setNewTypeName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  handleCreateOrderType()
+                }
+              }}
+              className="flex-1"
+            />
+            <button
+              onClick={handleCreateOrderType}
+              disabled={!newTypeName.trim()}
+              className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              添加类型
+            </button>
+          </div>
+
+          {isLoadingTypes ? (
+            <div className="text-sm text-muted-foreground">正在加载订单类型...</div>
+          ) : (
+            <div className="space-y-2">
+              {orderTypes.map((orderType) => {
+                const isEditing = editingTypeId === orderType.id
+                const isBusy = typeActionLoadingId === orderType.id
+
+                return (
+                  <div key={orderType.id} className="rounded-xl border border-border p-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex-1 space-y-2">
+                      {isEditing ? (
+                        <Input
+                          value={editingTypeName}
+                          onChange={(e) => setEditingTypeName(e.target.value)}
+                          className="h-11"
+                        />
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium text-foreground">{orderType.name}</span>
+                          <span className={`text-xs px-2 py-0.5 rounded-full ${orderType.is_system ? "bg-blue-500/10 text-blue-600" : "bg-amber-500/10 text-amber-600"}`}>
+                            {orderType.is_system ? "内置" : "自定义"}
+                          </span>
+                          <span className={`text-xs px-2 py-0.5 rounded-full ${orderType.enabled ? "bg-emerald-500/10 text-emerald-600" : "bg-muted text-muted-foreground"}`}>
+                            {orderType.enabled ? "启用" : "已停用"}
+                          </span>
+                        </div>
+                      )}
+                      <p className="text-xs text-muted-foreground">代码：{orderType.code}</p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 sm:justify-end">
+                      {isEditing ? (
+                        <>
+                          <button
+                            onClick={() => handleSaveEditType(orderType)}
+                            disabled={isBusy}
+                            className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
+                          >
+                            保存
+                          </button>
+                          <button
+                            onClick={handleCancelEditType}
+                            className="px-3 py-2 rounded-lg bg-muted text-foreground text-sm font-medium hover:bg-muted/80 transition-colors"
+                          >
+                            取消
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            onClick={() => handleStartEditType(orderType)}
+                            disabled={orderType.is_system || isBusy}
+                            className="px-3 py-2 rounded-lg bg-muted text-foreground text-sm font-medium hover:bg-muted/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            编辑
+                          </button>
+                          <button
+                            onClick={() => handleToggleOrderTypeEnabled(orderType)}
+                            disabled={orderType.is_system || isBusy}
+                            className="px-3 py-2 rounded-lg bg-foreground/5 text-foreground text-sm font-medium hover:bg-foreground/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {orderType.enabled ? "停用" : "启用"}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Search & Filter */}
       <div className="px-4 space-y-3">
         <div className="relative">
@@ -316,6 +508,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
                   <div>
                     <p className="font-mono text-sm text-muted-foreground">{order.order_no}</p>
                     <p className="font-medium mt-0.5">{order.boss}</p>
+                    {order.created_by && <p className="text-xs text-muted-foreground mt-1">下单人：{order.created_by}</p>}
                   </div>
                   <p className="text-lg font-bold">¥{order.amount}</p>
                 </div>
