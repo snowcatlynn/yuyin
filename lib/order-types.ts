@@ -41,3 +41,7 @@ export interface CreateOrderInput {
   notes?: string
 }
 
+export interface CreateInternalOrderInput extends CreateOrderInput {
+  created_by: string
+  confirm_ack: boolean
+}

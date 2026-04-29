@@ -1,13 +1,14 @@
 "use client"
 
 import { useState } from "react"
-import { FileText, CheckCircle, Settings } from "lucide-react"
+import { FileText, CheckCircle, Settings, UserPlus } from "lucide-react"
 import DispatchAuthPanel from "@/components/dispatch-auth-panel"
 import { DispatchPanel } from "@/components/dispatch-panel"
 import { CompletePanel } from "@/components/complete-panel"
 import { AdminPanel } from "@/components/admin-panel"
+import { InternalOrderPanel } from "@/components/internal-order-panel"
 
-type Panel = "home" | "dispatch-auth" | "dispatch" | "complete" | "admin"
+type Panel = "home" | "dispatch-auth" | "dispatch" | "internal" | "complete" | "admin"
 
 export default function Home() {
   const [currentPanel, setCurrentPanel] = useState<Panel>("home")
@@ -58,6 +59,10 @@ export default function Home() {
     return <AdminPanel onBack={() => setCurrentPanel("home")} />
   }
 
+  if (currentPanel === "internal") {
+    return <InternalOrderPanel onBack={() => setCurrentPanel("home")} />
+  }
+
   return (
     <main className="min-h-dvh flex flex-col items-center justify-center p-6 bg-muted/30">
       <div className="w-full max-w-sm space-y-8">
@@ -80,6 +85,20 @@ export default function Home() {
             <div className="text-left">
               <h2 className="text-lg font-semibold text-foreground">派单</h2>
               <p className="text-sm text-muted-foreground">客服创建新订单</p>
+            </div>
+          </button>
+
+          {/* 内部下单 - 打手内部 */}
+          <button
+            onClick={() => setCurrentPanel("internal")}
+            className="w-full flex items-center gap-4 p-5 bg-card rounded-xl border border-border shadow-sm hover:shadow-md hover:border-primary/30 transition-all active:scale-[0.98]"
+          >
+            <div className="w-14 h-14 rounded-xl bg-purple-500/10 flex items-center justify-center">
+              <UserPlus className="w-7 h-7 text-purple-500" />
+            </div>
+            <div className="text-left">
+              <h2 className="text-lg font-semibold text-foreground">内部下单</h2>
+              <p className="text-sm text-muted-foreground">打手内部下单</p>
             </div>
           </button>
 

@@ -438,7 +438,7 @@ export function DispatchPanel({ onBack, dispatcherName, onLogout }: DispatchPane
                   <div className="flex items-center gap-2">
                     <Input
                       ref={el => { playerInputRefs.current[index] = el }}
-                      placeholder={`陪玩 ${index + 1}`}
+                      placeholder={`陪玩/打手 ${index + 1}`}
                       value={player}
                       onChange={e => handlePlayerInput(index, e.target.value)}
                       onFocus={async () => {

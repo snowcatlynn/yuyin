@@ -514,7 +514,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
                 </div>
 
                 <div className="flex items-center gap-2 text-sm">
-                  <span className="text-muted-foreground">陪玩:</span>
+                  <span className="text-muted-foreground">陪玩/打手:</span>
                   <div className="flex flex-wrap gap-1">
                     {order.players.map((player: string, i: number) => (
                       <span key={i} className="px-2 py-0.5 bg-muted rounded text-foreground">

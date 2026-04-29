@@ -1,4 +1,4 @@
-import type { CreateOrderInput, Order, OrderStatus, OrderType } from "@/lib/order-types"
+import type { CreateInternalOrderInput, CreateOrderInput, Order, OrderStatus, OrderType } from "@/lib/order-types"
 
 const nowIso = new Date().toISOString()
 
@@ -206,6 +206,22 @@ export async function addOrder(order: CreateOrderInput): Promise<Order | null> {
     return (await response.json()) as Order
   } catch (error) {
     console.error("Failed to create order:", error)
+    return null
+  }
+}
+
+export async function addInternalOrder(order: CreateInternalOrderInput): Promise<Order | null> {
+  try {
+    const response = await fetch("/api/orders/internal", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(order),
+    })
+
+    if (!response.ok) return null
+    return (await response.json()) as Order
+  } catch (error) {
+    console.error("Failed to create internal order:", error)
     return null
   }
 }
