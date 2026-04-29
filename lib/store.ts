@@ -231,7 +231,7 @@ export async function completeOrder(orderNo: string, completedBy: string): Promi
     const response = await fetch(`/api/orders/${orderNo}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "completed", completed_by: completedBy }),
+      body: JSON.stringify({ action: "complete", completedBy }),
     })
 
     if (!response.ok) return null

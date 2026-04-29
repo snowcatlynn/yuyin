@@ -33,19 +33,19 @@ export async function PATCH(request: Request, context: RouteContext) {
       completedBy?: string
       status?: OrderStatus
     }
+    const shouldComplete = payload.action === "complete" || payload.status === "completed"
 
     const order = await prisma.order.update({
       where: { orderNo },
-      data:
-        payload.action === "complete"
-          ? {
-              status: "completed",
-              completedAt: new Date(),
-              completedBy: payload.completedBy?.trim() || "未知",
-            }
-          : {
-              status: payload.status,
-            },
+      data: shouldComplete
+        ? {
+            status: "completed",
+            completedAt: new Date(),
+            completedBy: payload.completedBy?.trim() || "未知",
+          }
+        : {
+            status: payload.status,
+          },
     })
 
     return NextResponse.json(toOrderDTO(order))

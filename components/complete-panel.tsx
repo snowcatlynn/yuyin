@@ -63,6 +63,13 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
     }
   }
 
+  const getCompletedAtLabel = (value?: string) => {
+    if (!value) return "未知时间"
+    const date = new Date(value)
+    if (Number.isNaN(date.getTime())) return "未知时间"
+    return date.toLocaleString("zh-CN")
+  }
+
   // 成功状态
   if (completed) {
     return (
@@ -187,7 +194,8 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
                 {/* 金额 - 突出显示 */}
                 <div className="text-center py-3">
                   <p className="text-sm text-muted-foreground mb-1">订单金额</p>
-                  <p className="text-3xl font-bold text-foreground">{searchedOrder.amount}</p>
+                  <p className="text-2xl font-bold text-foreground">{searchedOrder.amount}</p>
+                  <p className="text-sm text-muted-foreground mt-1">保底：{searchedOrder.guarantee ?? "—"}</p>
                 </div>
 
                 {/* 详细信息网格 */}
@@ -242,7 +250,7 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
                   </Button>
                 ) : (
                   <div className="text-center text-sm text-muted-foreground pt-2">
-                    已于 {new Date(searchedOrder.completed_at!).toLocaleString("zh-CN")} 完成
+                    已于 {getCompletedAtLabel(searchedOrder.completed_at)} 完成
                   </div>
                 )}
               </div>
