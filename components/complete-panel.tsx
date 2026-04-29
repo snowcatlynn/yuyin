@@ -221,13 +221,10 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
                     <span className="text-sm font-medium text-muted-foreground">分账明细</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {searchedOrder.players.map((player, i) => (
-                      <span 
-                        key={i} 
-                        className="inline-flex items-center gap-2 px-4 py-2 bg-muted/80 rounded-xl text-sm"
-                      >
-                        <span className="font-medium text-foreground">{player}</span>
-                        <span className="text-primary font-semibold">¥{searchedOrder.split_amount[i]}</span>
+                    {searchedOrder.players.map((player: string, i: number) => (
+                      <span key={i} className="inline-flex items-center gap-1">
+                        <span className="font-medium">{player}</span>
+                        <span className="text-muted-foreground">¥{searchedOrder.split_amount[i]}</span>
                       </span>
                     ))}
                   </div>

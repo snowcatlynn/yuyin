@@ -53,3 +53,18 @@ model Player {
   @@index([name], map: "idx_players_name")
   @@map("players")
 }
+
+model DispatchSession {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  tokenHash String   @unique @map("token_hash")
+  ip        String?
+  userAgent String?  @map("user_agent")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([name], map: "idx_dispatch_sessions_name")
+  @@index([expiresAt], map: "idx_dispatch_sessions_expires_at")
+  @@map("dispatch_sessions")
+}

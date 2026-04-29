@@ -20,9 +20,10 @@ import type { OrderType } from "@/lib/order-types"
 interface DispatchPanelProps {
   onBack: () => void
   dispatcherName?: string
+  onLogout?: () => void
 }
 
-export function DispatchPanel({ onBack, dispatcherName }: DispatchPanelProps) {
+export function DispatchPanel({ onBack, dispatcherName, onLogout }: DispatchPanelProps) {
   const [orderTypes, setOrderTypes] = useState<OrderType[]>(DEFAULT_ORDER_TYPES)
   const [typeCode, setTypeCode] = useState("")
   const [selectedPackage, setSelectedPackage] = useState<Package | null>(null)
@@ -30,6 +31,7 @@ export function DispatchPanel({ onBack, dispatcherName }: DispatchPanelProps) {
   const [customGuarantee, setCustomGuarantee] = useState("")
   const [boss, setBoss] = useState("")
   const [bossSuggestions, setBossSuggestions] = useState<string[]>([])
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [players, setPlayers] = useState<string[]>([""])
   const [playerSuggestions, setPlayerSuggestions] = useState<string[]>([])
   const [activePlayerIndex, setActivePlayerIndex] = useState<number | null>(null)
@@ -40,6 +42,7 @@ export function DispatchPanel({ onBack, dispatcherName }: DispatchPanelProps) {
   const [isLoadingTypes, setIsLoadingTypes] = useState(true)
 
   const playerInputRefs = useRef<(HTMLInputElement | null)[]>([])
+  const playerSearchTimers = useRef<Record<number, ReturnType<typeof setTimeout> | undefined>>({})
 
   const selectedType = orderTypes.find((item) => item.code === typeCode)
 
@@ -98,16 +101,41 @@ export function DispatchPanel({ onBack, dispatcherName }: DispatchPanelProps) {
     setCustomGuarantee("")
   }, [typeCode])
 
+  useEffect(() => {
+    return () => {
+      Object.values(playerSearchTimers.current).forEach((timer) => timer && clearTimeout(timer))
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!boss.trim()) {
+      setBossSuggestions([])
+      return
+    }
+
+    const timer = setTimeout(async () => {
+      const suggestions = await searchBosses(boss)
+      setBossSuggestions(suggestions)
+    }, 300)
+
+    return () => clearTimeout(timer)
+  }, [boss])
+
   // 陪玩搜索（异步）
   const handlePlayerInput = async (index: number, value: string) => {
     const newPlayers = [...players]
     newPlayers[index] = value
     setPlayers(newPlayers)
     
+    const existingTimer = playerSearchTimers.current[index]
+    if (existingTimer) clearTimeout(existingTimer)
+
     if (value.trim()) {
-      const suggestions = await searchPlayers(value)
-      setPlayerSuggestions(suggestions)
-      setActivePlayerIndex(index)
+      playerSearchTimers.current[index] = setTimeout(async () => {
+        const suggestions = await searchPlayers(value)
+        setPlayerSuggestions(suggestions)
+        setActivePlayerIndex(index)
+      }, 300)
     } else {
       setPlayerSuggestions([])
       setActivePlayerIndex(null)
@@ -128,6 +156,17 @@ export function DispatchPanel({ onBack, dispatcherName }: DispatchPanelProps) {
   const selectBossSuggestion = (suggestion: string) => {
     setBoss(suggestion)
     setBossSuggestions([])
+  }
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true)
+    try {
+      await fetch("/api/auth/dispatch-session", { method: "DELETE" })
+      onLogout?.()
+      onBack()
+    } finally {
+      setIsLoggingOut(false)
+    }
   }
 
   const selectPlayerSuggestion = (index: number, suggestion: string) => {
@@ -227,9 +266,20 @@ export function DispatchPanel({ onBack, dispatcherName }: DispatchPanelProps) {
         <button onClick={onBack} className="p-2 -ml-2 hover:bg-muted rounded-xl transition-colors">
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <div className="flex flex-col">
-          <h1 className="text-lg font-semibold">派单</h1>
-          {dispatcherName && <p className="text-xs text-muted-foreground">当前客服：{dispatcherName}</p>}
+        <div className="flex flex-1 items-center justify-between gap-3">
+          <div className="flex flex-col">
+            <h1 className="text-lg font-semibold">派单</h1>
+            {dispatcherName && <p className="text-xs text-muted-foreground">当前客服：{dispatcherName}</p>}
+          </div>
+          {dispatcherName && (
+            <button
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              className="px-3 py-2 rounded-lg text-sm bg-muted hover:bg-muted/80 disabled:opacity-50"
+            >
+              {isLoggingOut ? "退出中..." : "退出登录"}
+            </button>
+          )}
         </div>
       </header>
 
@@ -340,7 +390,7 @@ export function DispatchPanel({ onBack, dispatcherName }: DispatchPanelProps) {
                 value={boss} 
                 onChange={e => handleBossInput(e.target.value)}
                 onFocus={async () => {
-                  if (boss.trim()) {
+                  if (boss.trim() && bossSuggestions.length === 0) {
                     const suggestions = await searchBosses(boss)
                     setBossSuggestions(suggestions)
                   }

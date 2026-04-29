@@ -84,3 +84,5 @@ export function DispatchAuthPanel({ onBack, onSuccess }: DispatchAuthPanelProps)
     </div>
   )
 }
+
+export default DispatchAuthPanel

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { FileText, CheckCircle, Settings } from "lucide-react"
-import { DispatchAuthPanel } from "@/components/dispatch-auth-panel"
+import DispatchAuthPanel from "@/components/dispatch-auth-panel"
 import { DispatchPanel } from "@/components/dispatch-panel"
 import { CompletePanel } from "@/components/complete-panel"
 import { AdminPanel } from "@/components/admin-panel"
@@ -26,14 +26,23 @@ export default function Home() {
   }
 
   if (currentPanel === "dispatch") {
-    return <DispatchPanel onBack={() => setCurrentPanel("home")} dispatcherName={dispatchUserName} />
+    return (
+      <DispatchPanel
+        onBack={() => setCurrentPanel("home")}
+        dispatcherName={dispatchUserName}
+        onLogout={() => {
+          setDispatchUserName("")
+          setCurrentPanel("home")
+        }}
+      />
+    )
   }
 
   if (currentPanel === "dispatch-auth") {
     return (
       <DispatchAuthPanel
         onBack={() => setCurrentPanel("home")}
-        onSuccess={(name) => {
+        onSuccess={(name: string) => {
           setDispatchUserName(name)
           setCurrentPanel("dispatch")
         }}

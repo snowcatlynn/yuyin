@@ -11,4 +11,5 @@
 export type * from './models/Order'
 export type * from './models/OrderType'
 export type * from './models/Player'
+export type * from './models/DispatchSession'
 export type * from './commonInputTypes'

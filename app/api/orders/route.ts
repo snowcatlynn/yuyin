@@ -4,7 +4,7 @@ import { toOrderDTO, parseDateOnly } from "@/lib/server/order-mapper"
 import type { CreateOrderInput } from "@/lib/order-types"
 import {
   getDispatchSessionCookieName,
-  verifyDispatchSessionToken,
+  hashDispatchSessionToken,
 } from "@/lib/server/dispatch-auth"
 import { getRequestIP } from "@/lib/server/request-meta"
 import { checkRateLimit } from "@/lib/server/rate-limit"
@@ -46,7 +46,17 @@ export async function POST(request: Request) {
       ?.split("=")
       .slice(1)
       .join("=")
-    const createdBy = verifyDispatchSessionToken(token)
+    const tokenHash = token ? hashDispatchSessionToken(token) : null
+    const session = tokenHash
+      ? await prisma.dispatchSession.findFirst({
+          where: {
+            tokenHash,
+            revokedAt: null,
+            expiresAt: { gt: new Date() },
+          },
+        })
+      : null
+    const createdBy = session?.name ?? null
 
     if (!body.order_no || !body.type || !body.boss || players.length === 0 || !body.amount) {
       return NextResponse.json({ error: "Invalid order payload" }, { status: 400 })

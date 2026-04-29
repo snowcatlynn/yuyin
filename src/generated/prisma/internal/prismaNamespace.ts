@@ -386,7 +386,8 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 export const ModelName = {
   Order: 'Order',
   OrderType: 'OrderType',
-  Player: 'Player'
+  Player: 'Player',
+  DispatchSession: 'DispatchSession'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -402,7 +403,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "order" | "orderType" | "player"
+    modelProps: "order" | "orderType" | "player" | "dispatchSession"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -628,6 +629,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    DispatchSession: {
+      payload: Prisma.$DispatchSessionPayload<ExtArgs>
+      fields: Prisma.DispatchSessionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DispatchSessionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DispatchSessionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DispatchSessionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DispatchSessionPayload>
+        }
+        findFirst: {
+          args: Prisma.DispatchSessionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DispatchSessionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DispatchSessionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DispatchSessionPayload>
+        }
+        findMany: {
+          args: Prisma.DispatchSessionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DispatchSessionPayload>[]
+        }
+        create: {
+          args: Prisma.DispatchSessionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DispatchSessionPayload>
+        }
+        createMany: {
+          args: Prisma.DispatchSessionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DispatchSessionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DispatchSessionPayload>[]
+        }
+        delete: {
+          args: Prisma.DispatchSessionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DispatchSessionPayload>
+        }
+        update: {
+          args: Prisma.DispatchSessionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DispatchSessionPayload>
+        }
+        deleteMany: {
+          args: Prisma.DispatchSessionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DispatchSessionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DispatchSessionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DispatchSessionPayload>[]
+        }
+        upsert: {
+          args: Prisma.DispatchSessionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DispatchSessionPayload>
+        }
+        aggregate: {
+          args: Prisma.DispatchSessionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDispatchSession>
+        }
+        groupBy: {
+          args: Prisma.DispatchSessionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DispatchSessionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DispatchSessionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DispatchSessionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -709,6 +784,20 @@ export const PlayerScalarFieldEnum = {
 } as const
 
 export type PlayerScalarFieldEnum = (typeof PlayerScalarFieldEnum)[keyof typeof PlayerScalarFieldEnum]
+
+
+export const DispatchSessionScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  tokenHash: 'tokenHash',
+  ip: 'ip',
+  userAgent: 'userAgent',
+  expiresAt: 'expiresAt',
+  revokedAt: 'revokedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type DispatchSessionScalarFieldEnum = (typeof DispatchSessionScalarFieldEnum)[keyof typeof DispatchSessionScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -930,6 +1019,7 @@ export type GlobalOmitConfig = {
   order?: Prisma.OrderOmit
   orderType?: Prisma.OrderTypeOmit
   player?: Prisma.PlayerOmit
+  dispatchSession?: Prisma.DispatchSessionOmit
 }
 
 /* Types for Logging */

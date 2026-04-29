@@ -1,120 +1,113 @@
-import type { OrderType } from "@/lib/order-types"
-
-export interface Order {
-  id: string
-  order_no: string
-  date: string
-  type: string
-  boss: string
-  created_by?: string
-  players: string[]
-  amount: number
-  guarantee?: number
-  split_amount: number[]
-  status: "pending" | "completed" | "cancelled"
-  created_at: string
-  completed_at?: string
-  completed_by?: string
-  notes?: string
-}
-
-// 套餐配置
-export interface Package {
-  name: string
-  price: number
-  guarantee?: number
-}
+import type { CreateOrderInput, Order, OrderStatus, OrderType } from "@/lib/order-types"
 
 const nowIso = new Date().toISOString()
 
+export interface Package {
+    name: string
+    price: number
+    guarantee?: number
+}
+
 export const DEFAULT_ORDER_TYPES: OrderType[] = [
-  {
-    id: "fallback-confidential-experience",
-    code: "confidential-experience",
-    name: "机密体验单",
-    is_system: true,
-    enabled: true,
-    sort_order: 1,
-    created_at: nowIso,
-    updated_at: nowIso,
-  },
-  {
-    id: "fallback-confidential-normal",
-    code: "confidential-normal",
-    name: "机密正常单",
-    is_system: true,
-    enabled: true,
-    sort_order: 2,
-    created_at: nowIso,
-    updated_at: nowIso,
-  },
-  {
-    id: "fallback-top-secret-experience",
-    code: "top-secret-experience",
-    name: "绝密体验单",
-    is_system: true,
-    enabled: true,
-    sort_order: 3,
-    created_at: nowIso,
-    updated_at: nowIso,
-  },
-  {
-    id: "fallback-top-secret-normal",
-    code: "top-secret-normal",
-    name: "绝密正常单",
-    is_system: true,
-    enabled: true,
-    sort_order: 4,
-    created_at: nowIso,
-    updated_at: nowIso,
-  },
-  {
-    id: "fallback-companion",
-    code: "companion",
-    name: "陪玩单",
-    is_system: true,
-    enabled: true,
-    sort_order: 5,
-    created_at: nowIso,
-    updated_at: nowIso,
-  },
-  {
-    id: "fallback-custom",
-    code: "custom",
-    name: "自定义",
-    is_system: true,
-    enabled: true,
-    sort_order: 6,
-    created_at: nowIso,
-    updated_at: nowIso,
-  },
+    {
+        id: "fallback-confidential-experience",
+        code: "confidential-experience",
+        name: "机密体验单",
+        is_system: true,
+        enabled: true,
+        sort_order: 1,
+        created_at: nowIso,
+        updated_at: nowIso,
+    },
+    {
+        id: "fallback-top-secret-experience",
+        code: "top-secret-experience",
+        name: "绝密体验单",
+        is_system: true,
+        enabled: true,
+        sort_order: 2,
+        created_at: nowIso,
+        updated_at: nowIso,
+    },
+    {
+        id: "fallback-confidential-normal",
+        code: "confidential-normal",
+        name: "机密正常单",
+        is_system: true,
+        enabled: true,
+        sort_order: 3,
+        created_at: nowIso,
+        updated_at: nowIso,
+    },
+    {
+        id: "fallback-top-secret-normal",
+        code: "top-secret-normal",
+        name: "绝密正常单",
+        is_system: true,
+        enabled: true,
+        sort_order: 4,
+        created_at: nowIso,
+        updated_at: nowIso,
+    },
+    {
+        id: "fallback-companion",
+        code: "companion",
+        name: "陪玩单",
+        is_system: true,
+        enabled: true,
+        sort_order: 5,
+        created_at: nowIso,
+        updated_at: nowIso,
+    },
+    {
+        id: "fallback-loot-run",
+        code: "loot-run",
+        name: "跑刀单",
+        is_system: true,
+        enabled: true,
+        sort_order: 6,
+        created_at: nowIso,
+        updated_at: nowIso,
+    },
+    {
+        id: "fallback-custom",
+        code: "custom",
+        name: "自定义",
+        is_system: true,
+        enabled: true,
+        sort_order: 7,
+        created_at: nowIso,
+        updated_at: nowIso,
+    },
 ]
 
 export const ORDER_TYPE_PACKAGES_BY_CODE: Record<string, Package[]> = {
-  "confidential-experience": [
-    { name: "标准", price: 38, guarantee: 799 },
-    { name: "进阶", price: 58, guarantee: 999 },
-  ],
-  "confidential-normal": [
-    { name: "1小时", price: 45 },
-    { name: "2小时", price: 80 },
-    { name: "包天", price: 188 },
-  ],
-  "top-secret-experience": [
-    { name: "标准", price: 48, guarantee: 688 },
-    { name: "进阶", price: 68, guarantee: 888 },
-  ],
-  "top-secret-normal": [
-    { name: "1小时", price: 58 },
-    { name: "2小时", price: 100 },
-    { name: "包天", price: 228 },
-  ],
-  "companion": [
-    { name: "1小时", price: 30 },
-    { name: "2小时", price: 55 },
-    { name: "包天", price: 120 },
-  ],
-  custom: [],
+    "confidential-experience": [
+        { name: "航天 38R", price: 38, guarantee: 799 },
+        { name: "大坝 38R", price: 38, guarantee: 966 },
+    ],
+    "top-secret-experience": [
+        { name: "航天 78R", price: 78, guarantee: 966 },
+    ],
+    "confidential-normal": [
+        { name: "航天 48R", price: 48, guarantee: 688 },
+        { name: "航天 138R", price: 138, guarantee: 2888 },
+        { name: "大坝 48R", price: 48, guarantee: 766 },
+        { name: "大坝 138R", price: 138, guarantee: 3188 },
+    ],
+    "top-secret-normal": [
+        { name: "航天 98R", price: 98, guarantee: 888 },
+        { name: "航天 138R", price: 138, guarantee: 1366 },
+    ],
+    companion: [
+        { name: "大坝提款机 1小时", price: 45 },
+    ],
+    "loot-run": [
+        { name: "2X2保险", price: 155, guarantee: 2000 },
+        { name: "2X3保险", price: 125, guarantee: 2000 },
+        { name: "3X3保险", price: 105, guarantee: 2000 },
+    ],
+    custom: [],
 }
 
 export const ORDER_TYPES = DEFAULT_ORDER_TYPES
@@ -153,7 +146,7 @@ export async function updateOrderType(
   updates: { name?: string; enabled?: boolean }
 ): Promise<OrderType | null> {
   try {
-    const response = await fetch(`/api/order-types/${id}`, {
+    const response = await fetch(`/api/order-types/${id}` ,{
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(updates),
@@ -177,7 +170,6 @@ export async function deleteOrderType(id: string): Promise<boolean> {
   }
 }
 
-// 获取所有订单
 export async function getOrders(): Promise<Order[]> {
   try {
     const response = await fetch("/api/orders", { cache: "no-store" })
@@ -190,7 +182,6 @@ export async function getOrders(): Promise<Order[]> {
   }
 }
 
-// 根据单号查询订单
 export async function getOrderByNo(orderNo: string): Promise<Order | null> {
   try {
     const response = await fetch(`/api/orders/${orderNo}`, { cache: "no-store" })
@@ -203,18 +194,7 @@ export async function getOrderByNo(orderNo: string): Promise<Order | null> {
   }
 }
 
-// 创建订单
-export async function addOrder(order: {
-  order_no: string
-  date: string
-  type: string
-  boss: string
-  players: string[]
-  amount: number
-  guarantee?: number
-  split_amount: number[]
-  notes?: string
-}): Promise<Order | null> {
+export async function addOrder(order: CreateOrderInput): Promise<Order | null> {
   try {
     const response = await fetch("/api/orders", {
       method: "POST",
@@ -223,7 +203,6 @@ export async function addOrder(order: {
     })
 
     if (!response.ok) return null
-
     return (await response.json()) as Order
   } catch (error) {
     console.error("Failed to create order:", error)
@@ -231,7 +210,6 @@ export async function addOrder(order: {
   }
 }
 
-// 完成订单
 export async function completeOrder(orderNo: string, completedBy: string): Promise<Order | null> {
   try {
     const response = await fetch(`/api/orders/${orderNo}`, {
@@ -241,7 +219,6 @@ export async function completeOrder(orderNo: string, completedBy: string): Promi
     })
 
     if (!response.ok) return null
-
     return (await response.json()) as Order
   } catch (error) {
     console.error("Failed to complete order:", error)
@@ -249,11 +226,7 @@ export async function completeOrder(orderNo: string, completedBy: string): Promi
   }
 }
 
-// 更新订单状态
-export async function updateOrderStatus(
-  orderNo: string,
-  status: Order["status"]
-): Promise<Order | null> {
+export async function updateOrderStatus(orderNo: string, status: OrderStatus): Promise<Order | null> {
   try {
     const response = await fetch(`/api/orders/${orderNo}`, {
       method: "PATCH",
@@ -262,7 +235,6 @@ export async function updateOrderStatus(
     })
 
     if (!response.ok) return null
-
     return (await response.json()) as Order
   } catch (error) {
     console.error("Failed to update order status:", error)
@@ -270,7 +242,6 @@ export async function updateOrderStatus(
   }
 }
 
-// 生成下一个单号
 export async function generateOrderNo(): Promise<string> {
   try {
     const response = await fetch("/api/orders/generate-no", { cache: "no-store" })
@@ -286,7 +257,6 @@ export async function generateOrderNo(): Promise<string> {
   }
 }
 
-// 搜索陪玩历史
 export async function searchPlayers(query: string): Promise<string[]> {
   if (!query.trim()) return []
 
@@ -303,7 +273,6 @@ export async function searchPlayers(query: string): Promise<string[]> {
   }
 }
 
-// 搜索老板历史
 export async function searchBosses(query: string): Promise<string[]> {
   if (!query.trim()) return []
 
@@ -320,7 +289,6 @@ export async function searchBosses(query: string): Promise<string[]> {
   }
 }
 
-// 获取所有陪玩历史
 export async function getAllPlayers(): Promise<string[]> {
   try {
     const response = await fetch("/api/players", { cache: "no-store" })
@@ -333,7 +301,6 @@ export async function getAllPlayers(): Promise<string[]> {
   }
 }
 
-// 按日期获取已完成订单（用于导出）
 export async function getCompletedOrdersByDate(date: string): Promise<Order[]> {
   try {
     const response = await fetch(`/api/orders/completed?date=${date}`, {
@@ -348,4 +315,4 @@ export async function getCompletedOrdersByDate(date: string): Promise<Order[]> {
   }
 }
 
-export type { OrderType }
+export type { Order, OrderType }

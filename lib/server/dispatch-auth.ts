@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "crypto"
+import { createHash, randomBytes } from "crypto"
 
 export interface DispatchAccount {
   name: string
@@ -7,11 +7,8 @@ export interface DispatchAccount {
 
 const ACCOUNT_SEPARATORS = /[,;\n]/
 const SESSION_COOKIE_NAME = "dispatch_session"
-const SESSION_TTL_MS = 1000 * 60 * 60 * 12
-
-function getSessionSecret() {
-  return process.env.DISPATCH_SESSION_SECRET || process.env.DISPATCH_ACCOUNTS || "dispatch-session-secret"
-}
+// 1 day
+export const SESSION_TTL_MS = 24 * 60 * 60 * 1000
 
 export function parseDispatchAccounts(raw: string | undefined): DispatchAccount[] {
   if (!raw) return []
@@ -38,39 +35,12 @@ export function verifyDispatchCredentials(password: string): DispatchAccount | n
   return accounts.find((account) => account.password === password) ?? null
 }
 
-function sign(value: string) {
-  return createHmac("sha256", getSessionSecret()).update(value).digest("base64url")
-}
-
-function safeEqual(a: string, b: string) {
-  const left = Buffer.from(a)
-  const right = Buffer.from(b)
-  return left.length === right.length && timingSafeEqual(left, right)
-}
-
 export function createDispatchSessionToken(name: string) {
-  const issuedAt = Date.now().toString()
-  const payload = `${name}.${issuedAt}`
-  const signature = sign(payload)
-  return `${payload}.${signature}`
+  return `${name}.${randomBytes(32).toString("base64url")}`
 }
 
-export function verifyDispatchSessionToken(token: string | undefined | null): string | null {
-  if (!token) return null
-
-  const parts = token.split(".")
-  if (parts.length !== 3) return null
-
-  const [name, issuedAt, signature] = parts
-  if (!name || !issuedAt || !signature) return null
-
-  const expectedSignature = sign(`${name}.${issuedAt}`)
-  if (!safeEqual(signature, expectedSignature)) return null
-
-  const age = Date.now() - Number(issuedAt)
-  if (!Number.isFinite(age) || age < 0 || age > SESSION_TTL_MS) return null
-
-  return name
+export function hashDispatchSessionToken(token: string) {
+  return createHash("sha256").update(token).digest("hex")
 }
 
 export function getDispatchSessionCookieOptions() {

@@ -136,7 +136,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
         order.order_no.includes(search) ||
         order.type.toLowerCase().includes(searchLower) ||
         order.boss.toLowerCase().includes(searchLower) ||
-        order.players.some(p => p.toLowerCase().includes(searchLower))
+        order.players.some((p: string) => p.toLowerCase().includes(searchLower))
       )
     }
     
@@ -174,7 +174,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
     // 打手明细 - 每个打手每单一条记录
     const playerDetails: { 单号: string; 日期: string; 类型: string; 打手: string; 分账金额: number }[] = []
     exportOrders.forEach(o => {
-      o.players.forEach((player, i) => {
+      o.players.forEach((player: string, i: number) => {
         playerDetails.push({
           单号: o.order_no,
           日期: o.date,
@@ -188,7 +188,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
     // 打手汇总
     const playerSummaryMap = new Map<string, { count: number; total: number }>()
     exportOrders.forEach(o => {
-      o.players.forEach((player, i) => {
+      o.players.forEach((player: string, i: number) => {
         const existing = playerSummaryMap.get(player) || { count: 0, total: 0 }
         playerSummaryMap.set(player, {
           count: existing.count + 1,
@@ -516,7 +516,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
                 <div className="flex items-center gap-2 text-sm">
                   <span className="text-muted-foreground">陪玩:</span>
                   <div className="flex flex-wrap gap-1">
-                    {order.players.map((player, i) => (
+                    {order.players.map((player: string, i: number) => (
                       <span key={i} className="px-2 py-0.5 bg-muted rounded text-foreground">
                         {player}
                       </span>
@@ -526,7 +526,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
 
                 <div className="flex items-center gap-2 text-sm mt-2">
                   <span className="text-muted-foreground">分账:</span>
-                  {order.players.map((player, i) => (
+                  {order.players.map((player: string, i: number) => (
                     <span key={i} className="text-foreground">
                       {player} ¥{order.split_amount[i]}
                     </span>
