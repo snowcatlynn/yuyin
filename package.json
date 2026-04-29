@@ -10,7 +10,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
-    "migrate:start": "prisma migrate deploy && prisma generate && next start"
+    "migrate:start": "prisma migrate deploy && prisma generate"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
