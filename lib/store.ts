@@ -331,4 +331,29 @@ export async function getCompletedOrdersByDate(date: string): Promise<Order[]> {
   }
 }
 
+export async function updateOrderAdmin(orderNo: string, updates: {
+  date?: string
+  type?: string
+  boss?: string
+  players?: string[]
+  amount?: number
+  guarantee?: number
+  split_amount?: number[]
+  notes?: string
+}) {
+  try {
+    const response = await fetch(`/api/orders/${orderNo}/admin`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updates),
+    })
+
+    if (!response.ok) return null
+    return (await response.json()) as { ok: boolean }
+  } catch (error) {
+    console.error("Failed to update order:", error)
+    return null
+  }
+}
+
 export type { Order, OrderType }

@@ -387,7 +387,8 @@ export const ModelName = {
   Order: 'Order',
   OrderType: 'OrderType',
   Player: 'Player',
-  DispatchSession: 'DispatchSession'
+  DispatchSession: 'DispatchSession',
+  OrderAudit: 'OrderAudit'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -403,7 +404,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "order" | "orderType" | "player" | "dispatchSession"
+    modelProps: "order" | "orderType" | "player" | "dispatchSession" | "orderAudit"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -703,6 +704,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    OrderAudit: {
+      payload: Prisma.$OrderAuditPayload<ExtArgs>
+      fields: Prisma.OrderAuditFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.OrderAuditFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAuditPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.OrderAuditFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAuditPayload>
+        }
+        findFirst: {
+          args: Prisma.OrderAuditFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAuditPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.OrderAuditFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAuditPayload>
+        }
+        findMany: {
+          args: Prisma.OrderAuditFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAuditPayload>[]
+        }
+        create: {
+          args: Prisma.OrderAuditCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAuditPayload>
+        }
+        createMany: {
+          args: Prisma.OrderAuditCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.OrderAuditCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAuditPayload>[]
+        }
+        delete: {
+          args: Prisma.OrderAuditDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAuditPayload>
+        }
+        update: {
+          args: Prisma.OrderAuditUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAuditPayload>
+        }
+        deleteMany: {
+          args: Prisma.OrderAuditDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.OrderAuditUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.OrderAuditUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAuditPayload>[]
+        }
+        upsert: {
+          args: Prisma.OrderAuditUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrderAuditPayload>
+        }
+        aggregate: {
+          args: Prisma.OrderAuditAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrderAudit>
+        }
+        groupBy: {
+          args: Prisma.OrderAuditGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrderAuditGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.OrderAuditCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrderAuditCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -800,12 +875,30 @@ export const DispatchSessionScalarFieldEnum = {
 export type DispatchSessionScalarFieldEnum = (typeof DispatchSessionScalarFieldEnum)[keyof typeof DispatchSessionScalarFieldEnum]
 
 
+export const OrderAuditScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  actor: 'actor',
+  changes: 'changes',
+  createdAt: 'createdAt'
+} as const
+
+export type OrderAuditScalarFieldEnum = (typeof OrderAuditScalarFieldEnum)[keyof typeof OrderAuditScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
 } as const
 
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {
@@ -822,6 +915,15 @@ export const NullsOrder = {
 } as const
 
 export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 
 
 
@@ -890,6 +992,20 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Json'
+ */
+export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
+    
+
+
+/**
+ * Reference to a field of type 'QueryMode'
+ */
+export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
     
 
 
@@ -1020,6 +1136,7 @@ export type GlobalOmitConfig = {
   orderType?: Prisma.OrderTypeOmit
   player?: Prisma.PlayerOmit
   dispatchSession?: Prisma.DispatchSessionOmit
+  orderAudit?: Prisma.OrderAuditOmit
 }
 
 /* Types for Logging */

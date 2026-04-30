@@ -61,3 +61,8 @@ export type Player = Prisma.PlayerModel
  * 
  */
 export type DispatchSession = Prisma.DispatchSessionModel
+/**
+ * Model OrderAudit
+ * 
+ */
+export type OrderAudit = Prisma.OrderAuditModel

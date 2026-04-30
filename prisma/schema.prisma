@@ -68,3 +68,15 @@ model DispatchSession {
   @@index([expiresAt], map: "idx_dispatch_sessions_expires_at")
   @@map("dispatch_sessions")
 }
+
+model OrderAudit {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId    String   @map("order_id") @db.Uuid
+  actor      String
+  changes    Json
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([orderId], map: "idx_order_audits_order_id")
+  @@map("order_audits")
+}
+

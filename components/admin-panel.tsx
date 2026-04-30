@@ -9,6 +9,7 @@ import {
   getCompletedOrdersByDate,
   getOrderTypes,
   getOrders,
+  updateOrderAdmin,
   updateOrderStatus,
   updateOrderType,
   type OrderType,
@@ -36,6 +37,19 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
   const [editingTypeId, setEditingTypeId] = useState<string | null>(null)
   const [editingTypeName, setEditingTypeName] = useState("")
   const [typeActionLoadingId, setTypeActionLoadingId] = useState<string | null>(null)
+  const [editingOrder, setEditingOrder] = useState<Order | null>(null)
+  const [editError, setEditError] = useState("")
+  const [isSavingOrder, setIsSavingOrder] = useState(false)
+  const [editForm, setEditForm] = useState({
+    date: "",
+    type: "",
+    boss: "",
+    players: "",
+    amount: "",
+    guarantee: "",
+    splitAmount: "",
+    notes: "",
+  })
 
   const refreshOrders = useCallback(async () => {
     const data = await getOrders()
@@ -66,6 +80,86 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
 
   const handleStatusChange = async (orderNo: string, status: Order["status"]) => {
     await updateOrderStatus(orderNo, status)
+    refreshOrders()
+  }
+
+  const handleEditOrder = (order: Order) => {
+    setEditingOrder(order)
+    setEditError("")
+    setEditForm({
+      date: order.date,
+      type: order.type,
+      boss: order.boss,
+      players: order.players.join(","),
+      amount: String(order.amount ?? ""),
+      guarantee: order.guarantee == null ? "" : String(order.guarantee),
+      splitAmount: order.split_amount.join(","),
+      notes: order.notes ?? "",
+    })
+  }
+
+  const handleSaveOrder = async () => {
+    if (!editingOrder) return
+
+    const players = editForm.players
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean)
+    const splitAmount = editForm.splitAmount
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean)
+      .map((value) => Number(value))
+
+    if (!editForm.date || !editForm.type || !editForm.boss || !editForm.amount) {
+      setEditError("请填写日期、类型、老板和金额")
+      return
+    }
+
+    if (players.length === 0 || splitAmount.length === 0) {
+      setEditError("陪玩和分账不能为空")
+      return
+    }
+
+    if (players.length !== splitAmount.length) {
+      setEditError("陪玩数量与分账数量不一致")
+      return
+    }
+
+    const amount = Number(editForm.amount)
+    if (!Number.isFinite(amount)) {
+      setEditError("金额格式不正确")
+      return
+    }
+
+    const guarantee = editForm.guarantee.trim() === "" ? undefined : Number(editForm.guarantee)
+    if (guarantee !== undefined && !Number.isFinite(guarantee)) {
+      setEditError("保底格式不正确")
+      return
+    }
+
+    setIsSavingOrder(true)
+    setEditError("")
+
+    const result = await updateOrderAdmin(editingOrder.order_no, {
+      date: editForm.date,
+      type: editForm.type,
+      boss: editForm.boss,
+      players,
+      amount,
+      guarantee,
+      split_amount: splitAmount,
+      notes: editForm.notes.trim() || undefined,
+    })
+
+    setIsSavingOrder(false)
+
+    if (!result?.ok) {
+      setEditError("保存失败，请稍后重试")
+      return
+    }
+
+    setEditingOrder(null)
     refreshOrders()
   }
 
@@ -551,10 +645,112 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
                   </button>
                 </div>
               )}
+              {order.status !== "completed" && (
+                <div className="px-4 py-3 border-t border-border">
+                  <button
+                    onClick={() => handleEditOrder(order)}
+                    className="w-full py-2 text-sm font-medium rounded-lg bg-foreground/5 text-foreground hover:bg-foreground/10 transition-colors"
+                  >
+                    编辑订单
+                  </button>
+                </div>
+              )}
             </div>
           ))
         )}
       </div>
+
+      {editingOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={() => setEditingOrder(null)}
+          />
+          <div className="relative bg-card rounded-2xl border border-border w-full max-w-md overflow-hidden shadow-xl">
+            <div className="px-6 py-4 border-b border-border">
+              <h2 className="text-lg font-semibold">编辑订单</h2>
+              <p className="text-sm text-muted-foreground mt-1">结单后订单不可修改。</p>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">日期</label>
+                <Input
+                  type="date"
+                  value={editForm.date}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, date: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">类型</label>
+                <Input
+                  value={editForm.type}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, type: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">老板</label>
+                <Input
+                  value={editForm.boss}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, boss: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">陪玩 (逗号分隔)</label>
+                <Input
+                  value={editForm.players}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, players: e.target.value }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">分账 (逗号分隔)</label>
+                <Input
+                  value={editForm.splitAmount}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, splitAmount: e.target.value }))}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">金额</label>
+                  <Input
+                    value={editForm.amount}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, amount: e.target.value }))}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">保底</label>
+                  <Input
+                    value={editForm.guarantee}
+                    onChange={(e) => setEditForm((prev) => ({ ...prev, guarantee: e.target.value }))}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">备注</label>
+                <Input
+                  value={editForm.notes}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, notes: e.target.value }))}
+                />
+              </div>
+              {editError && <p className="text-sm text-destructive">{editError}</p>}
+            </div>
+            <div className="px-6 py-4 border-t border-border flex gap-3">
+              <button
+                onClick={() => setEditingOrder(null)}
+                className="flex-1 py-3 text-sm font-medium rounded-xl border border-border hover:bg-muted transition-colors"
+              >
+                取消
+              </button>
+              <button
+                onClick={handleSaveOrder}
+                disabled={isSavingOrder}
+                className="flex-1 py-3 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
+              >
+                {isSavingOrder ? "保存中..." : "保存修改"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Export Modal */}
       {showExportModal && (

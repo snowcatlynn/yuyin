@@ -1,0 +1,123 @@
+import { NextResponse } from "next/server"
+import { prisma } from "@/lib/prisma"
+import { getRequestIP } from "@/lib/server/request-meta"
+import {
+  getAdminSessionCookieName,
+  verifyAdminSessionToken,
+} from "@/lib/server/admin-auth"
+
+const EDITABLE_FIELDS = [
+  "date",
+  "type",
+  "boss",
+  "players",
+  "amount",
+  "guarantee",
+  "split_amount",
+  "notes",
+] as const
+
+type EditableField = (typeof EDITABLE_FIELDS)[number]
+
+type UpdateOrderPayload = Partial<{
+  date: string
+  type: string
+  boss: string
+  players: string[]
+  amount: number
+  guarantee?: number
+  split_amount: number[]
+  notes?: string
+}>
+
+function extractToken(cookieHeader: string | null, cookieName: string) {
+  return cookieHeader
+    ?.split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${cookieName}=`))
+    ?.split("=")
+    .slice(1)
+    .join("=")
+}
+
+export async function PATCH(request: Request, context: { params: Promise<{ orderNo: string }> }) {
+  const ip = getRequestIP(request)
+  const { orderNo } = await context.params
+  const token = extractToken(request.headers.get("cookie"), getAdminSessionCookieName())
+
+  if (!verifyAdminSessionToken(token)) {
+    return NextResponse.json({ error: "未登录或会话已失效" }, { status: 401 })
+  }
+
+  const payload = (await request.json()) as UpdateOrderPayload
+  const order = await prisma.order.findUnique({ where: { orderNo } })
+
+  if (!order) {
+    return NextResponse.json({ error: "订单不存在" }, { status: 404 })
+  }
+
+  if (order.status === "completed") {
+    return NextResponse.json({ error: "已结单订单不可修改" }, { status: 403 })
+  }
+
+  const players = payload.players?.map((name) => name.trim()).filter(Boolean)
+  const splitAmount = payload.split_amount
+
+  if (players && splitAmount && players.length !== splitAmount.length) {
+    return NextResponse.json({ error: "陪玩数量与分账数量不一致" }, { status: 400 })
+  }
+
+  const changes: Record<string, { before: unknown; after: unknown }> = {}
+
+  for (const field of EDITABLE_FIELDS) {
+    const nextValue = payload[field]
+    if (typeof nextValue === "undefined") continue
+
+    const currentValue = (order as Record<string, unknown>)[field]
+    const normalizedNext = field === "players"
+      ? players
+      : field === "split_amount"
+        ? splitAmount
+        : nextValue
+
+    const isEqual = JSON.stringify(currentValue) === JSON.stringify(normalizedNext)
+    if (!isEqual) {
+      changes[field] = { before: currentValue, after: normalizedNext }
+    }
+  }
+
+  if (Object.keys(changes).length === 0) {
+    return NextResponse.json({ error: "没有变更内容" }, { status: 400 })
+  }
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const result = await tx.order.update({
+      where: { orderNo },
+      data: {
+        ...(typeof payload.date === "string" ? { date: new Date(`${payload.date}T00:00:00.000Z`) } : {}),
+        ...(typeof payload.type === "string" ? { type: payload.type } : {}),
+        ...(typeof payload.boss === "string" ? { boss: payload.boss } : {}),
+        ...(players ? { players } : {}),
+        ...(typeof payload.amount === "number" ? { amount: payload.amount } : {}),
+        ...(payload.guarantee !== undefined ? { guarantee: payload.guarantee } : {}),
+        ...(splitAmount ? { splitAmount } : {}),
+        ...(typeof payload.notes === "string" ? { notes: payload.notes } : payload.notes === null ? { notes: null } : {}),
+      },
+    })
+
+    await tx.orderAudit.create({
+      data: {
+        orderId: order.id,
+        actor: process.env.ADMIN_NAME || "admin",
+        changes: changes as unknown as object,
+      },
+    })
+
+    return result
+  })
+
+  console.info(`[orders:admin-edit] ip=${ip} order_no=${orderNo}`)
+
+  return NextResponse.json({ ok: true, order: updated })
+}
+
