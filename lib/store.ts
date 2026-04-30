@@ -100,7 +100,8 @@ export const ORDER_TYPE_PACKAGES_BY_CODE: Record<string, Package[]> = {
         { name: "航天 138R", price: 138, guarantee: 1366 },
     ],
     companion: [
-        { name: "大坝提款机 1小时", price: 45 },
+        { name: "单陪 1小时", price: 45 },
+        { name: "双陪 1小时", price: 80 },
     ],
     "loot-run": [
         { name: "2X2保险", price: 155, guarantee: 2000 },
