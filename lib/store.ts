@@ -88,6 +88,7 @@ export const ORDER_TYPE_PACKAGES_BY_CODE: Record<string, Package[]> = {
     ],
     "top-secret-experience": [
         { name: "航天 78R", price: 78, guarantee: 966 },
+        { name: "巴克什 88R", price: 88, guarantee: 888 },
     ],
     "confidential-normal": [
         { name: "航天 48R", price: 48, guarantee: 688 },

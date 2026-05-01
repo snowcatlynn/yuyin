@@ -441,112 +441,112 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
         </div>
       </div>
 
-      {/* Order Type Management */}
-      <div className="px-4 pb-4">
-        <div className="bg-card rounded-2xl border border-border p-4 space-y-4 shadow-sm">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold">订单类型管理</h2>
-              <p className="text-sm text-muted-foreground">新增后会同步到派单页，停用后将不再展示。</p>
-            </div>
-            <span className="text-xs text-muted-foreground whitespace-nowrap">共 {orderTypes.length} 项</span>
-          </div>
+      {/*/!* Order Type Management *!/*/}
+      {/*<div className="px-4 pb-4">*/}
+      {/*  <div className="bg-card rounded-2xl border border-border p-4 space-y-4 shadow-sm">*/}
+      {/*    <div className="flex items-center justify-between gap-3">*/}
+      {/*      <div>*/}
+      {/*        <h2 className="text-base font-semibold">订单类型管理</h2>*/}
+      {/*        <p className="text-sm text-muted-foreground">新增后会同步到派单页，停用后将不再展示。</p>*/}
+      {/*      </div>*/}
+      {/*      <span className="text-xs text-muted-foreground whitespace-nowrap">共 {orderTypes.length} 项</span>*/}
+      {/*    </div>*/}
 
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Input
-              placeholder="输入新订单类型名称"
-              value={newTypeName}
-              onChange={(e) => setNewTypeName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  handleCreateOrderType()
-                }
-              }}
-              className="flex-1"
-            />
-            <button
-              onClick={handleCreateOrderType}
-              disabled={!newTypeName.trim()}
-              className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              添加类型
-            </button>
-          </div>
+      {/*    <div className="flex flex-col gap-2 sm:flex-row">*/}
+      {/*      <Input*/}
+      {/*        placeholder="输入新订单类型名称"*/}
+      {/*        value={newTypeName}*/}
+      {/*        onChange={(e) => setNewTypeName(e.target.value)}*/}
+      {/*        onKeyDown={(e) => {*/}
+      {/*          if (e.key === "Enter") {*/}
+      {/*            handleCreateOrderType()*/}
+      {/*          }*/}
+      {/*        }}*/}
+      {/*        className="flex-1"*/}
+      {/*      />*/}
+      {/*      <button*/}
+      {/*        onClick={handleCreateOrderType}*/}
+      {/*        disabled={!newTypeName.trim()}*/}
+      {/*        className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"*/}
+      {/*      >*/}
+      {/*        添加类型*/}
+      {/*      </button>*/}
+      {/*    </div>*/}
 
-          {isLoadingTypes ? (
-            <div className="text-sm text-muted-foreground">正在加载订单类型...</div>
-          ) : (
-            <div className="space-y-2">
-              {orderTypes.map((orderType) => {
-                const isEditing = editingTypeId === orderType.id
-                const isBusy = typeActionLoadingId === orderType.id
+      {/*    {isLoadingTypes ? (*/}
+      {/*      <div className="text-sm text-muted-foreground">正在加载订单类型...</div>*/}
+      {/*    ) : (*/}
+      {/*      <div className="space-y-2">*/}
+      {/*        {orderTypes.map((orderType) => {*/}
+      {/*          const isEditing = editingTypeId === orderType.id*/}
+      {/*          const isBusy = typeActionLoadingId === orderType.id*/}
 
-                return (
-                  <div key={orderType.id} className="rounded-xl border border-border p-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="flex-1 space-y-2">
-                      {isEditing ? (
-                        <Input
-                          value={editingTypeName}
-                          onChange={(e) => setEditingTypeName(e.target.value)}
-                          className="h-11"
-                        />
-                      ) : (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium text-foreground">{orderType.name}</span>
-                          <span className={`text-xs px-2 py-0.5 rounded-full ${orderType.is_system ? "bg-blue-500/10 text-blue-600" : "bg-amber-500/10 text-amber-600"}`}>
-                            {orderType.is_system ? "内置" : "自定义"}
-                          </span>
-                          <span className={`text-xs px-2 py-0.5 rounded-full ${orderType.enabled ? "bg-emerald-500/10 text-emerald-600" : "bg-muted text-muted-foreground"}`}>
-                            {orderType.enabled ? "启用" : "已停用"}
-                          </span>
-                        </div>
-                      )}
-                      <p className="text-xs text-muted-foreground">代码：{orderType.code}</p>
-                    </div>
+      {/*          return (*/}
+      {/*            <div key={orderType.id} className="rounded-xl border border-border p-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">*/}
+      {/*              <div className="flex-1 space-y-2">*/}
+      {/*                {isEditing ? (*/}
+      {/*                  <Input*/}
+      {/*                    value={editingTypeName}*/}
+      {/*                    onChange={(e) => setEditingTypeName(e.target.value)}*/}
+      {/*                    className="h-11"*/}
+      {/*                  />*/}
+      {/*                ) : (*/}
+      {/*                  <div className="flex flex-wrap items-center gap-2">*/}
+      {/*                    <span className="font-medium text-foreground">{orderType.name}</span>*/}
+      {/*                    <span className={`text-xs px-2 py-0.5 rounded-full ${orderType.is_system ? "bg-blue-500/10 text-blue-600" : "bg-amber-500/10 text-amber-600"}`}>*/}
+      {/*                      {orderType.is_system ? "内置" : "自定义"}*/}
+      {/*                    </span>*/}
+      {/*                    <span className={`text-xs px-2 py-0.5 rounded-full ${orderType.enabled ? "bg-emerald-500/10 text-emerald-600" : "bg-muted text-muted-foreground"}`}>*/}
+      {/*                      {orderType.enabled ? "启用" : "已停用"}*/}
+      {/*                    </span>*/}
+      {/*                  </div>*/}
+      {/*                )}*/}
+      {/*                <p className="text-xs text-muted-foreground">代码：{orderType.code}</p>*/}
+      {/*              </div>*/}
 
-                    <div className="flex flex-wrap gap-2 sm:justify-end">
-                      {isEditing ? (
-                        <>
-                          <button
-                            onClick={() => handleSaveEditType(orderType)}
-                            disabled={isBusy}
-                            className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
-                          >
-                            保存
-                          </button>
-                          <button
-                            onClick={handleCancelEditType}
-                            className="px-3 py-2 rounded-lg bg-muted text-foreground text-sm font-medium hover:bg-muted/80 transition-colors"
-                          >
-                            取消
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            onClick={() => handleStartEditType(orderType)}
-                            disabled={orderType.is_system || isBusy}
-                            className="px-3 py-2 rounded-lg bg-muted text-foreground text-sm font-medium hover:bg-muted/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            编辑
-                          </button>
-                          <button
-                            onClick={() => handleToggleOrderTypeEnabled(orderType)}
-                            disabled={orderType.is_system || isBusy}
-                            className="px-3 py-2 rounded-lg bg-foreground/5 text-foreground text-sm font-medium hover:bg-foreground/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {orderType.enabled ? "停用" : "启用"}
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      </div>
+      {/*              <div className="flex flex-wrap gap-2 sm:justify-end">*/}
+      {/*                {isEditing ? (*/}
+      {/*                  <>*/}
+      {/*                    <button*/}
+      {/*                      onClick={() => handleSaveEditType(orderType)}*/}
+      {/*                      disabled={isBusy}*/}
+      {/*                      className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"*/}
+      {/*                    >*/}
+      {/*                      保存*/}
+      {/*                    </button>*/}
+      {/*                    <button*/}
+      {/*                      onClick={handleCancelEditType}*/}
+      {/*                      className="px-3 py-2 rounded-lg bg-muted text-foreground text-sm font-medium hover:bg-muted/80 transition-colors"*/}
+      {/*                    >*/}
+      {/*                      取消*/}
+      {/*                    </button>*/}
+      {/*                  </>*/}
+      {/*                ) : (*/}
+      {/*                  <>*/}
+      {/*                    <button*/}
+      {/*                      onClick={() => handleStartEditType(orderType)}*/}
+      {/*                      disabled={orderType.is_system || isBusy}*/}
+      {/*                      className="px-3 py-2 rounded-lg bg-muted text-foreground text-sm font-medium hover:bg-muted/80 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"*/}
+      {/*                    >*/}
+      {/*                      编辑*/}
+      {/*                    </button>*/}
+      {/*                    <button*/}
+      {/*                      onClick={() => handleToggleOrderTypeEnabled(orderType)}*/}
+      {/*                      disabled={orderType.is_system || isBusy}*/}
+      {/*                      className="px-3 py-2 rounded-lg bg-foreground/5 text-foreground text-sm font-medium hover:bg-foreground/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"*/}
+      {/*                    >*/}
+      {/*                      {orderType.enabled ? "停用" : "启用"}*/}
+      {/*                    </button>*/}
+      {/*                  </>*/}
+      {/*                )}*/}
+      {/*              </div>*/}
+      {/*            </div>*/}
+      {/*          )*/}
+      {/*        })}*/}
+      {/*      </div>*/}
+      {/*    )}*/}
+      {/*  </div>*/}
+      {/*</div>*/}
 
       {/* Search & Filter */}
       <div className="px-4 space-y-3">
