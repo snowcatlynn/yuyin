@@ -42,3 +42,8 @@ export type DispatchSession = Prisma.DispatchSessionModel
  * 
  */
 export type OrderAudit = Prisma.OrderAuditModel
+/**
+ * Model DailyBill
+ * 
+ */
+export type DailyBill = Prisma.DailyBillModel

@@ -55,7 +55,8 @@ export const ModelName = {
   OrderType: 'OrderType',
   Player: 'Player',
   DispatchSession: 'DispatchSession',
-  OrderAudit: 'OrderAudit'
+  OrderAudit: 'OrderAudit',
+  DailyBill: 'DailyBill'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -141,6 +142,20 @@ export const OrderAuditScalarFieldEnum = {
 } as const
 
 export type OrderAuditScalarFieldEnum = (typeof OrderAuditScalarFieldEnum)[keyof typeof OrderAuditScalarFieldEnum]
+
+
+export const DailyBillScalarFieldEnum = {
+  id: 'id',
+  date: 'date',
+  orderCount: 'orderCount',
+  totalAmount: 'totalAmount',
+  totalPlayerIncome: 'totalPlayerIncome',
+  platformIncome: 'platformIncome',
+  addedAt: 'addedAt',
+  addedBy: 'addedBy'
+} as const
+
+export type DailyBillScalarFieldEnum = (typeof DailyBillScalarFieldEnum)[keyof typeof DailyBillScalarFieldEnum]
 
 
 export const SortOrder = {

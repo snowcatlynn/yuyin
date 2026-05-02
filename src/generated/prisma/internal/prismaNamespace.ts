@@ -388,7 +388,8 @@ export const ModelName = {
   OrderType: 'OrderType',
   Player: 'Player',
   DispatchSession: 'DispatchSession',
-  OrderAudit: 'OrderAudit'
+  OrderAudit: 'OrderAudit',
+  DailyBill: 'DailyBill'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -404,7 +405,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "order" | "orderType" | "player" | "dispatchSession" | "orderAudit"
+    modelProps: "order" | "orderType" | "player" | "dispatchSession" | "orderAudit" | "dailyBill"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -778,6 +779,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    DailyBill: {
+      payload: Prisma.$DailyBillPayload<ExtArgs>
+      fields: Prisma.DailyBillFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DailyBillFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBillPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DailyBillFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBillPayload>
+        }
+        findFirst: {
+          args: Prisma.DailyBillFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBillPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DailyBillFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBillPayload>
+        }
+        findMany: {
+          args: Prisma.DailyBillFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBillPayload>[]
+        }
+        create: {
+          args: Prisma.DailyBillCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBillPayload>
+        }
+        createMany: {
+          args: Prisma.DailyBillCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DailyBillCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBillPayload>[]
+        }
+        delete: {
+          args: Prisma.DailyBillDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBillPayload>
+        }
+        update: {
+          args: Prisma.DailyBillUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBillPayload>
+        }
+        deleteMany: {
+          args: Prisma.DailyBillDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DailyBillUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DailyBillUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBillPayload>[]
+        }
+        upsert: {
+          args: Prisma.DailyBillUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBillPayload>
+        }
+        aggregate: {
+          args: Prisma.DailyBillAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDailyBill>
+        }
+        groupBy: {
+          args: Prisma.DailyBillGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DailyBillGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DailyBillCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DailyBillCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -884,6 +959,20 @@ export const OrderAuditScalarFieldEnum = {
 } as const
 
 export type OrderAuditScalarFieldEnum = (typeof OrderAuditScalarFieldEnum)[keyof typeof OrderAuditScalarFieldEnum]
+
+
+export const DailyBillScalarFieldEnum = {
+  id: 'id',
+  date: 'date',
+  orderCount: 'orderCount',
+  totalAmount: 'totalAmount',
+  totalPlayerIncome: 'totalPlayerIncome',
+  platformIncome: 'platformIncome',
+  addedAt: 'addedAt',
+  addedBy: 'addedBy'
+} as const
+
+export type DailyBillScalarFieldEnum = (typeof DailyBillScalarFieldEnum)[keyof typeof DailyBillScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1137,6 +1226,7 @@ export type GlobalOmitConfig = {
   player?: Prisma.PlayerOmit
   dispatchSession?: Prisma.DispatchSessionOmit
   orderAudit?: Prisma.OrderAuditOmit
+  dailyBill?: Prisma.DailyBillOmit
 }
 
 /* Types for Logging */

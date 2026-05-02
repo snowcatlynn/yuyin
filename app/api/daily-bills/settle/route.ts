@@ -24,7 +24,7 @@ type DailyBillClient = {
   }) => Promise<{ count: number }>
 }
 
-const dailyBillClient = (prisma as unknown as { dailyBill: DailyBillClient }).dailyBill
+const dailyBillClient = (prisma as unknown as { dailyBill?: DailyBillClient }).dailyBill
 
 function extractToken(cookieHeader: string | null, cookieName: string) {
   return cookieHeader
@@ -40,6 +40,10 @@ export async function POST(request: Request) {
   const token = extractToken(request.headers.get("cookie"), getAdminSessionCookieName())
   if (!verifyAdminSessionToken(token)) {
     return NextResponse.json({ error: "未登录或会话已失效" }, { status: 401 })
+  }
+
+  if (!dailyBillClient) {
+    return NextResponse.json({ error: "DailyBill 未生成，请运行 prisma generate 并部署迁移" }, { status: 500 })
   }
 
   const orders = await prisma.order.findMany({
