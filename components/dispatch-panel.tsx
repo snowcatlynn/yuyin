@@ -102,8 +102,9 @@ export function DispatchPanel({ onBack, dispatcherName, onLogout }: DispatchPane
   }, [typeCode])
 
   useEffect(() => {
+    const timers = playerSearchTimers.current
     return () => {
-      Object.values(playerSearchTimers.current).forEach((timer) => timer && clearTimeout(timer))
+      Object.values(timers).forEach((timer) => timer && clearTimeout(timer))
     }
   }, [])
 

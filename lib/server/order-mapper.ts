@@ -12,7 +12,7 @@ export function toOrderDTO(order: PrismaOrder): Order {
     players: order.players,
     amount: Number(order.amount),
     guarantee: order.guarantee == null ? undefined : Number(order.guarantee),
-    split_amount: order.splitAmount.map((value: any) => Number(value)),
+    split_amount: order.splitAmount.map((value) => Number(value)),
     status: order.status as Order["status"],
     created_at: order.createdAt.toISOString(),
     completed_at: order.completedAt?.toISOString(),
@@ -24,4 +24,3 @@ export function toOrderDTO(order: PrismaOrder): Order {
 export function parseDateOnly(input: string): Date {
   return new Date(`${input}T00:00:00.000Z`)
 }
-

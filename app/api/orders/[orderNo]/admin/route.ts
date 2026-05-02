@@ -17,8 +17,6 @@ const EDITABLE_FIELDS = [
   "notes",
 ] as const
 
-type EditableField = (typeof EDITABLE_FIELDS)[number]
-
 type UpdateOrderPayload = Partial<{
   date: string
   type: string
@@ -120,4 +118,3 @@ export async function PATCH(request: Request, context: { params: Promise<{ order
 
   return NextResponse.json({ ok: true, order: updated })
 }
-

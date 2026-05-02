@@ -76,7 +76,7 @@ export async function POST(request: Request) {
     }
 
     const billingDate = getItalyBillingDateFromDate(new Date())
-    const order = await prisma.$transaction(async (tx: { order: { create: (arg0: { data: { orderNo: string; date: Date; type: string; boss: string; createdBy: string; players: string[]; amount: number; guarantee: number | undefined; splitAmount: number[]; notes: string | undefined; status: string } }) => any }; player: { createMany: (arg0: { data: { name: string }[]; skipDuplicates: boolean }) => any } }) => {
+    const order = await prisma.$transaction(async (tx) => {
       const createdOrder = await tx.order.create({
         data: {
           orderNo: body.order_no,
@@ -111,4 +111,3 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Failed to create order" }, { status: 500 })
   }
 }
-

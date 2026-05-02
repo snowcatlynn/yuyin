@@ -1,20 +1,44 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { randomInt } from "crypto"
+
+const LOWER = "abcdefghijklmnopqrstuvwxyz"
+const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+const DIGITS = "0123456789"
+const ALL = `${LOWER}${UPPER}${DIGITS}`
+
+function randomFrom(chars: string) {
+  return chars[randomInt(0, chars.length)]
+}
+
+function shuffle(values: string[]) {
+  for (let i = values.length - 1; i > 0; i -= 1) {
+    const j = randomInt(0, i + 1)
+    ;[values[i], values[j]] = [values[j], values[i]]
+  }
+  return values
+}
+
+function generateRandomOrderNo() {
+  const length = 6 + randomInt(0, 2)
+  const chars = [randomFrom(LOWER), randomFrom(UPPER), randomFrom(DIGITS)]
+  while (chars.length < length) {
+    chars.push(randomFrom(ALL))
+  }
+  return shuffle(chars).join("")
+}
 
 async function generateOrderNo() {
-  const today = new Date()
-  const dateStr = today.toISOString().slice(0, 10).replace(/-/g, "")
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const candidate = generateRandomOrderNo()
+    const exists = await prisma.order.findUnique({
+      where: { orderNo: candidate },
+      select: { id: true },
+    })
+    if (!exists) return candidate
+  }
 
-  const count = await prisma.order.count({
-    where: {
-      orderNo: {
-        startsWith: dateStr,
-      },
-    },
-  })
-
-  const nextNum = String(count + 1).padStart(3, "0")
-  return `${dateStr}${nextNum}`
+  throw new Error("Failed to generate unique order number")
 }
 
 export async function GET() {
@@ -36,4 +60,3 @@ export async function POST() {
     return NextResponse.json({ error: "Failed to generate order number" }, { status: 500 })
   }
 }
-

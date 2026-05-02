@@ -15,14 +15,14 @@ export async function GET(request: Request) {
             },
           }
         : undefined,
+      select: { name: true },
       orderBy: { name: "asc" },
       take: query ? 10 : undefined,
     })
 
-    return NextResponse.json(players.map((player: { name: any }) => player.name))
+    return NextResponse.json(players.map((player) => player.name))
   } catch (error) {
     console.error("Failed to fetch players:", error)
     return NextResponse.json({ error: "Failed to fetch players" }, { status: 500 })
   }
 }
-

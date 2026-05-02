@@ -269,9 +269,27 @@ export async function generateOrderNo(): Promise<string> {
     return data.orderNo
   } catch (error) {
     console.error("Failed to generate order number:", error)
-    const today = new Date()
-    const dateStr = today.toISOString().slice(0, 10).replace(/-/g, "")
-    return `${dateStr}001`
+    const lower = "abcdefghijklmnopqrstuvwxyz"
+    const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    const digits = "0123456789"
+    const all = `${lower}${upper}${digits}`
+    const length = 6 + Math.floor(Math.random() * 2)
+    const chars = [
+      lower[Math.floor(Math.random() * lower.length)],
+      upper[Math.floor(Math.random() * upper.length)],
+      digits[Math.floor(Math.random() * digits.length)],
+    ]
+
+    while (chars.length < length) {
+      chars.push(all[Math.floor(Math.random() * all.length)])
+    }
+
+    for (let i = chars.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[chars[i], chars[j]] = [chars[j], chars[i]]
+    }
+
+    return chars.join("")
   }
 }
 

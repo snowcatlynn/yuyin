@@ -91,8 +91,9 @@ export function InternalOrderPanel({ onBack }: InternalOrderPanelProps) {
   }, [typeCode])
 
   useEffect(() => {
+    const timers = playerSearchTimers.current
     return () => {
-      Object.values(playerSearchTimers.current).forEach((timer) => timer && clearTimeout(timer))
+      Object.values(timers).forEach((timer) => timer && clearTimeout(timer))
     }
   }, [])
 
