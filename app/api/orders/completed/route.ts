@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { parseDateOnly, toOrderDTO } from "@/lib/server/order-mapper"
+import { toOrderDTO } from "@/lib/server/order-mapper"
+import { getItalyBillingWindow } from "@/lib/billing"
 
 export async function GET(request: Request) {
   try {
@@ -11,12 +12,16 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "date is required" }, { status: 400 })
     }
 
+    const { start, end } = getItalyBillingWindow(date)
     const orders = await prisma.order.findMany({
       where: {
-        date: parseDateOnly(date),
         status: "completed",
+        completedAt: {
+          gte: start,
+          lt: end,
+        },
       },
-      orderBy: { createdAt: "asc" },
+      orderBy: { completedAt: "asc" },
     })
 
     return NextResponse.json(orders.map(toOrderDTO))

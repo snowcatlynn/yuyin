@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { parseDateOnly, toOrderDTO } from "@/lib/server/order-mapper"
+import { getItalyBillingDateFromDate } from "@/lib/billing"
 import type { CreateInternalOrderInput } from "@/lib/order-types"
 import { checkRateLimit } from "@/lib/server/rate-limit"
 import { getRequestIP } from "@/lib/server/request-meta"
@@ -36,11 +37,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid order type" }, { status: 400 })
     }
 
+    const billingDate = getItalyBillingDateFromDate(new Date())
     const order = await prisma.$transaction(async (tx) => {
       const createdOrder = await tx.order.create({
         data: {
           orderNo: body.order_no,
-          date: parseDateOnly(body.date),
+          date: parseDateOnly(billingDate),
           type: body.type,
           boss: body.boss,
           createdBy,

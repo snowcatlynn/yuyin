@@ -5,16 +5,21 @@ import { ArrowLeft, Search, Filter, CheckCircle, Clock, XCircle, Calendar, Downl
 import { Input } from "@/components/ui/input"
 import {
   DEFAULT_ORDER_TYPES,
+  addDailyBill,
   createOrderType,
+  getDailyBills,
   getCompletedOrdersByDate,
   getOrderTypes,
   getOrders,
+  settleDailyBills,
   updateOrderAdmin,
   updateOrderStatus,
   updateOrderType,
   type OrderType,
   type Order,
+  type DailyBill,
 } from "@/lib/store"
+import { getItalyBillingDateFromDate } from "@/lib/billing"
 import * as XLSX from "xlsx"
 
 interface AdminPanelProps {
@@ -29,7 +34,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
   const [filter, setFilter] = useState<FilterType>("all")
   const [search, setSearch] = useState("")
   const [showExportModal, setShowExportModal] = useState(false)
-  const [exportDate, setExportDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [exportDate, setExportDate] = useState(() => getItalyBillingDateFromDate(new Date()))
   const [exportOrders, setExportOrders] = useState<Order[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isLoadingTypes, setIsLoadingTypes] = useState(true)
@@ -50,6 +55,10 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
     splitAmount: "",
     notes: "",
   })
+  const [dailyBills, setDailyBills] = useState<DailyBill[]>([])
+  const [isLoadingDailyBills, setIsLoadingDailyBills] = useState(true)
+  const [isSettlingDailyBills, setIsSettlingDailyBills] = useState(false)
+  const todayBillingDate = getItalyBillingDateFromDate(new Date())
 
   const refreshOrders = useCallback(async () => {
     const data = await getOrders()
@@ -70,6 +79,16 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
   useEffect(() => {
     refreshOrderTypes()
   }, [refreshOrderTypes])
+
+  const refreshDailyBills = useCallback(async () => {
+    const data = await getDailyBills()
+    setDailyBills(data)
+    setIsLoadingDailyBills(false)
+  }, [])
+
+  useEffect(() => {
+    refreshDailyBills()
+  }, [refreshDailyBills])
 
   // 获取导出日期的订单
   useEffect(() => {
@@ -162,22 +181,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
     setEditingOrder(null)
     refreshOrders()
   }
-
-  const handleCreateOrderType = async () => {
-    const name = newTypeName.trim()
-    if (!name) return
-
-    const created = await createOrderType(name)
-    if (!created) {
-      alert("新增订单类型失败，请稍后重试")
-      return
-    }
-
-    setNewTypeName("")
-    refreshOrderTypes()
-  }
-
-  const handleStartEditType = (orderType: OrderType) => {
+    const handleStartEditType = (orderType: OrderType) => {
     setEditingTypeId(orderType.id)
     setEditingTypeName(orderType.name)
   }
@@ -239,16 +243,46 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
 
   // 统计数据
   const stats = useMemo(() => {
-    const today = new Date().toISOString().slice(0, 10)
     return {
       total: orders.length,
       pending: orders.filter(o => o.status === "pending").length,
       completed: orders.filter(o => o.status === "completed").length,
       todayAmount: orders
-        .filter(o => o.date === today)
+        .filter(o => o.date === todayBillingDate)
         .reduce((sum, o) => sum + Number(o.amount), 0),
     }
-  }, [orders])
+  }, [orders, todayBillingDate])
+
+  const markDailyBillAdded = async (date: string) => {
+    const added = await addDailyBill(date)
+    if (!added) {
+      alert("加入账单失败，请稍后重试")
+      return
+    }
+
+    refreshDailyBills()
+  }
+
+  const handleSettleDailyBills = async () => {
+    setIsSettlingDailyBills(true)
+    try {
+      const result = await settleDailyBills()
+      if (!result) {
+        alert("结算失败，请稍后重试")
+        return
+      }
+
+      if (result.created_count === 0) {
+        alert("没有需要加入账单的订单")
+        return
+      }
+
+      alert(`已加入账单：${result.created_count} 天`)
+      refreshDailyBills()
+    } finally {
+      setIsSettlingDailyBills(false)
+    }
+  }
 
   // 导出相关数据
   const exportData = useMemo(() => {
@@ -441,6 +475,80 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
         </div>
       </div>
 
+      {/* Daily Bills */}
+      <div className="px-4 pb-4">
+        <div className="bg-card rounded-2xl border border-border p-4 space-y-4 shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold">每日账单</h2>
+              <p className="text-sm text-muted-foreground">按意大利结算日自动汇总已完成订单</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground whitespace-nowrap">共 {dailyBills.length} 天</span>
+              <button
+                onClick={handleSettleDailyBills}
+                disabled={isSettlingDailyBills}
+                className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isSettlingDailyBills ? "结算中..." : "结算未入账"}
+              </button>
+            </div>
+          </div>
+
+          {isLoadingDailyBills ? (
+            <div className="text-sm text-muted-foreground">正在加载每日账单...</div>
+          ) : dailyBills.length === 0 ? (
+            <div className="text-sm text-muted-foreground">暂无已完成订单</div>
+          ) : (
+            <div className="space-y-3">
+              {dailyBills.map((bill) => {
+                const addedAt = bill.added_at
+                const isAdded = Boolean(addedAt)
+
+                return (
+                  <div key={bill.date} className="rounded-xl border border-border p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-foreground">{formatDate(bill.date)}</span>
+                        {isAdded && (
+                          <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600">
+                            已加入账单
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {bill.order_count} 单 · 总金额 ¥{bill.total_amount} · 打手收入 ¥{bill.total_player_income} · 平台收入 ¥{bill.platform_income}
+                      </div>
+                      {isAdded && addedAt && (
+                        <div className="text-xs text-muted-foreground">加入时间: {new Date(addedAt).toLocaleString("zh-CN")}</div>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => {
+                          setExportDate(bill.date)
+                          setShowExportModal(true)
+                        }}
+                        className="px-3 py-2 rounded-lg bg-muted text-foreground text-sm font-medium hover:bg-muted/80 transition-colors"
+                      >
+                        导出
+                      </button>
+                      <button
+                        onClick={() => markDailyBillAdded(bill.date)}
+                        disabled={isAdded}
+                        className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {isAdded ? "已加入" : "加入账单"}
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
       {/*/!* Order Type Management *!/*/}
       {/*<div className="px-4 pb-4">*/}
       {/*  <div className="bg-card rounded-2xl border border-border p-4 space-y-4 shadow-sm">*/}
@@ -585,13 +693,21 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
             暂无订单
           </div>
         ) : (
-          filteredOrders.map(order => (
+          filteredOrders.map(order => {
+            const isCarryOverPending = order.status === "pending" && order.date < todayBillingDate
+
+            return (
             <div key={order.id} className="bg-card rounded-xl border border-border overflow-hidden">
               {/* Card Header */}
               <div className="px-4 py-3 border-b border-border flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   {getStatusIcon(order.status)}
                   <span className="text-sm font-medium">{getStatusText(order.status)}</span>
+                  {isCarryOverPending && (
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 border border-amber-500/20">
+                      跨日待结
+                    </span>
+                  )}
                 </div>
                 <span className="text-sm text-muted-foreground">{order.date}</span>
               </div>
@@ -656,7 +772,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
                 </div>
               )}
             </div>
-          ))
+          )})
         )}
       </div>
 

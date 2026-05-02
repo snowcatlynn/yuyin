@@ -1,4 +1,4 @@
-import type { CreateInternalOrderInput, CreateOrderInput, Order, OrderStatus, OrderType } from "@/lib/order-types"
+import type { CreateInternalOrderInput, CreateOrderInput, DailyBill, Order, OrderStatus, OrderType } from "@/lib/order-types"
 
 const nowIso = new Date().toISOString()
 
@@ -333,6 +333,49 @@ export async function getCompletedOrdersByDate(date: string): Promise<Order[]> {
   }
 }
 
+export async function getDailyBills(): Promise<DailyBill[]> {
+  try {
+    const response = await fetch("/api/daily-bills", { cache: "no-store" })
+    if (!response.ok) return []
+
+    return (await response.json()) as DailyBill[]
+  } catch (error) {
+    console.error("Failed to fetch daily bills:", error)
+    return []
+  }
+}
+
+export async function addDailyBill(date: string): Promise<DailyBill | null> {
+  try {
+    const response = await fetch("/api/daily-bills", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date }),
+    })
+
+    if (!response.ok) return null
+    return (await response.json()) as DailyBill
+  } catch (error) {
+    console.error("Failed to add daily bill:", error)
+    return null
+  }
+}
+
+export async function settleDailyBills(): Promise<{ created_count: number; dates: string[] } | null> {
+  try {
+    const response = await fetch("/api/daily-bills/settle", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    })
+
+    if (!response.ok) return null
+    return (await response.json()) as { created_count: number; dates: string[] }
+  } catch (error) {
+    console.error("Failed to settle daily bills:", error)
+    return null
+  }
+}
+
 export async function updateOrderAdmin(orderNo: string, updates: {
   date?: string
   type?: string
@@ -358,4 +401,4 @@ export async function updateOrderAdmin(orderNo: string, updates: {
   }
 }
 
-export type { Order, OrderType }
+export type { DailyBill, Order, OrderType }

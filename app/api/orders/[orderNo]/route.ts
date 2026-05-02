@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { toOrderDTO } from "@/lib/server/order-mapper"
+import { parseDateOnly, toOrderDTO } from "@/lib/server/order-mapper"
 import type { OrderStatus } from "@/lib/order-types"
+import { getItalyBillingDateFromDate } from "@/lib/billing"
 
 interface RouteContext {
   params: Promise<{ orderNo: string }>
@@ -35,13 +36,16 @@ export async function PATCH(request: Request, context: RouteContext) {
     }
     const shouldComplete = payload.action === "complete" || payload.status === "completed"
 
+    const completedAt = shouldComplete ? new Date() : null
+    const completedDate = completedAt ? parseDateOnly(getItalyBillingDateFromDate(completedAt)) : null
     const order = await prisma.order.update({
       where: { orderNo },
       data: shouldComplete
         ? {
             status: "completed",
-            completedAt: new Date(),
+            completedAt,
             completedBy: payload.completedBy?.trim() || "未知",
+            date: completedDate ?? undefined,
           }
         : {
             status: payload.status,

@@ -29,6 +29,16 @@ export interface Order {
   notes?: string
 }
 
+export interface DailyBill {
+  date: string
+  order_count: number
+  total_amount: number
+  total_player_income: number
+  platform_income: number
+  added_at?: string
+  added_by?: string
+}
+
 export interface CreateOrderInput {
   order_no: string
   date: string

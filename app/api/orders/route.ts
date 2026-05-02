@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { toOrderDTO, parseDateOnly } from "@/lib/server/order-mapper"
+import { getItalyBillingDateFromDate } from "@/lib/billing"
 import type { CreateOrderInput } from "@/lib/order-types"
 import {
   getDispatchSessionCookieName,
@@ -74,11 +75,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid order type" }, { status: 400 })
     }
 
+    const billingDate = getItalyBillingDateFromDate(new Date())
     const order = await prisma.$transaction(async (tx: { order: { create: (arg0: { data: { orderNo: string; date: Date; type: string; boss: string; createdBy: string; players: string[]; amount: number; guarantee: number | undefined; splitAmount: number[]; notes: string | undefined; status: string } }) => any }; player: { createMany: (arg0: { data: { name: string }[]; skipDuplicates: boolean }) => any } }) => {
       const createdOrder = await tx.order.create({
         data: {
           orderNo: body.order_no,
-          date: parseDateOnly(body.date),
+          date: parseDateOnly(billingDate),
           type: body.type,
           boss: body.boss,
           createdBy,

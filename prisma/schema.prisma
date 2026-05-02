@@ -80,3 +80,17 @@ model OrderAudit {
   @@map("order_audits")
 }
 
+model DailyBill {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  date              DateTime @unique @db.Date
+  orderCount        Int      @map("order_count")
+  totalAmount       Decimal  @map("total_amount") @db.Decimal(10, 2)
+  totalPlayerIncome Decimal  @map("total_player_income") @db.Decimal(10, 2)
+  platformIncome    Decimal  @map("platform_income") @db.Decimal(10, 2)
+  addedAt           DateTime @default(now()) @map("added_at") @db.Timestamptz(6)
+  addedBy           String   @map("added_by")
+
+  @@index([date], map: "idx_daily_bills_date")
+  @@map("daily_bills")
+}
+
