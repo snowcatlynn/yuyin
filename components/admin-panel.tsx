@@ -7,6 +7,7 @@ import {
    addDailyBill,
    getDailyBills,
    getCompletedOrdersByDate,
+   getSettlements,
    getOrders,
    settleDailyBills,
    updateOrderAdmin,
@@ -22,6 +23,7 @@ interface AdminPanelProps {
 }
 
 type FilterType = "all" | "pending" | "completed" | "cancelled"
+type StatsRange = "since_last" | "1" | "3" | "7"
 
 export function AdminPanel({ onBack }: AdminPanelProps) {
   const [orders, setOrders] = useState<Order[]>([])
@@ -47,6 +49,9 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
   const [dailyBills, setDailyBills] = useState<DailyBill[]>([])
   const [isLoadingDailyBills, setIsLoadingDailyBills] = useState(true)
   const [isSettlingDailyBills, setIsSettlingDailyBills] = useState(false)
+  const [statsRange, setStatsRange] = useState<StatsRange>("since_last")
+  const [lastSettlementEnd, setLastSettlementEnd] = useState<string | null>(null)
+  const [isLoadingSettlements, setIsLoadingSettlements] = useState(true)
   const todayBillingDate = getItalyBillingDateFromDate(new Date())
 
   const refreshOrders = useCallback(async () => {
@@ -68,6 +73,16 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
   useEffect(() => {
     refreshDailyBills()
   }, [refreshDailyBills])
+
+  const refreshSettlements = useCallback(async () => {
+    const data = await getSettlements()
+    setLastSettlementEnd(data[0]?.end_completed_at ?? null)
+    setIsLoadingSettlements(false)
+  }, [])
+
+  useEffect(() => {
+    refreshSettlements()
+  }, [refreshSettlements])
 
   // 获取导出日期的订单
   useEffect(() => {
@@ -179,17 +194,37 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
     return true
   })
 
+  const statsWindowStart = useMemo(() => {
+    if (statsRange === "since_last") {
+      return lastSettlementEnd ? new Date(lastSettlementEnd) : null
+    }
+
+    const days = Number(statsRange)
+    if (!Number.isFinite(days) || days <= 0) return null
+
+    const start = new Date()
+    start.setHours(0, 0, 0, 0)
+    start.setDate(start.getDate() - (days - 1))
+    return start
+  }, [statsRange, lastSettlementEnd])
+
+  const statsOrders = useMemo(() => {
+    if (!statsWindowStart) return orders
+
+    return orders.filter((order) => new Date(order.created_at) >= statsWindowStart)
+  }, [orders, statsWindowStart])
+
   // 统计数据
   const stats = useMemo(() => {
     return {
-      total: orders.length,
-      pending: orders.filter(o => o.status === "pending").length,
-      completed: orders.filter(o => o.status === "completed").length,
-      todayAmount: orders
+      total: statsOrders.length,
+      pending: statsOrders.filter(o => o.status === "pending").length,
+      completed: statsOrders.filter(o => o.status === "completed").length,
+      todayAmount: statsOrders
         .filter(o => o.date === todayBillingDate)
         .reduce((sum, o) => sum + Number(o.amount), 0),
     }
-  }, [orders, todayBillingDate])
+  }, [statsOrders, todayBillingDate])
 
   const markDailyBillAdded = async (date: string) => {
     const added = await addDailyBill(date)
@@ -394,7 +429,36 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
       </header>
 
       {/* Stats */}
-      <div className="p-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="px-4 pt-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">统计范围</span>
+          <div className="flex items-center rounded-lg border border-border overflow-hidden">
+            {(["since_last", "1", "3", "7"] as StatsRange[]).map((range) => (
+              <button
+                key={range}
+                onClick={() => setStatsRange(range)}
+                className={`px-3 py-1 text-xs font-medium transition-colors ${
+                  statsRange === range
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-card text-foreground hover:bg-muted"
+                }`}
+              >
+                {range === "since_last" ? "自上次清算" : `${range}天`}
+              </button>
+            ))}
+          </div>
+        </div>
+        <span className="text-xs text-muted-foreground">
+          {isLoadingSettlements
+            ? "清算记录加载中..."
+            : statsRange === "since_last" && !lastSettlementEnd
+              ? "未找到清算记录，显示全部"
+              : statsWindowStart
+                ? `起始: ${statsWindowStart.toLocaleDateString("zh-CN")}`
+                : ""}
+        </span>
+      </div>
+       <div className="p-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         <div className="bg-card rounded-xl border border-border p-4">
           <p className="text-sm text-muted-foreground">总订单</p>
           <p className="text-2xl font-bold">{stats.total}</p>
