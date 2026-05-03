@@ -5,6 +5,7 @@ import { ArrowLeft, CheckCircle, AlertCircle, Package, User, DollarSign, Calenda
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { getOrderByNo, completeOrder, type Order } from "@/lib/store"
+import { formatDateTimeInAppTimeZone } from "@/lib/datetime"
 
 interface CompletePanelProps {
   onBack: () => void
@@ -67,7 +68,7 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
     if (!value) return "未知时间"
     const date = new Date(value)
     if (Number.isNaN(date.getTime())) return "未知时间"
-    return date.toLocaleString("zh-CN")
+    return formatDateTimeInAppTimeZone(date)
   }
 
   // 成功状态

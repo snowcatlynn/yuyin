@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { formatDateKeyInAppTimeZone } from "@/lib/datetime"
 import {
   DEFAULT_ORDER_TYPES,
   ORDER_TYPE_PACKAGES_BY_CODE,
@@ -170,7 +171,7 @@ export function InternalOrderPanel({ onBack }: InternalOrderPanelProps) {
 
       const result = await addInternalOrder({
         order_no: orderNo,
-        date: new Date().toISOString().slice(0, 10),
+        date: formatDateKeyInAppTimeZone(new Date()),
         type: selectedType.name,
         boss,
         created_by: orderer,

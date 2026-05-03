@@ -5,6 +5,7 @@ import { ArrowLeft, Plus, X, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { formatDateInAppTimeZone, formatDateKeyInAppTimeZone, formatDateTimeInAppTimeZone } from "@/lib/datetime"
 import { 
   addOrder, 
   generateOrderNo, 
@@ -240,7 +241,7 @@ export function DispatchPanel({ onBack, dispatcherName, onLogout }: DispatchPane
 
       const result = await addOrder({
         order_no: orderNo,
-        date: new Date().toISOString().slice(0, 10),
+        date: formatDateKeyInAppTimeZone(new Date()),
         type: selectedType.name,
         boss,
         players: validPlayers,
@@ -641,7 +642,7 @@ export function DispatchPanel({ onBack, dispatcherName, onLogout }: DispatchPane
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {playerSettlement.cycle_start
-                        ? `周期开始: ${new Date(playerSettlement.cycle_start).toLocaleString("zh-CN")}`
+                        ? `周期开始: ${formatDateTimeInAppTimeZone(playerSettlement.cycle_start)}`
                         : "周期开始: 初始"}
                     </div>
                   </div>
@@ -659,7 +660,7 @@ export function DispatchPanel({ onBack, dispatcherName, onLogout }: DispatchPane
                             </div>
                             <div className="text-right">
                               <div className="text-sm font-semibold">¥{order.split_amount}</div>
-                              <div className="text-xs text-muted-foreground">完成: {order.completed_at ? new Date(order.completed_at).toLocaleDateString("zh-CN") : "-"}</div>
+                              <div className="text-xs text-muted-foreground">完成: {order.completed_at ? formatDateInAppTimeZone(order.completed_at) : "-"}</div>
                             </div>
                           </div>
                         </div>

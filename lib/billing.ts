@@ -1,4 +1,6 @@
-const ITALY_TIME_ZONE = "Europe/Rome"
+import { getAppTimeZone } from "@/lib/datetime"
+
+const ITALY_TIME_ZONE = getAppTimeZone()
 const CUTOFF_HOUR = 3
 
 type DateParts = {
@@ -29,7 +31,7 @@ function getDateParts(date: Date, timeZone: string, withTime: boolean): DatePart
         day: "2-digit",
       }
 
-  const parts = new Intl.DateTimeFormat("en-CA", options).formatToParts(date)
+  const parts = new Intl.DateTimeFormat("en-GB", options).formatToParts(date)
   const values: Record<string, string> = {}
   for (const part of parts) {
     if (part.type !== "literal") {
@@ -82,4 +84,3 @@ export function getItalyBillingWindow(dateStr: string): { start: Date; end: Date
   const end = makeDateInTimeZone(nextDate, CUTOFF_HOUR, 0, ITALY_TIME_ZONE)
   return { start, end }
 }
-

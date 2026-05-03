@@ -1,11 +1,12 @@
 import type { Order } from "@/lib/order-types"
+import { formatDateKeyInAppTimeZone } from "@/lib/datetime"
 import type { Order as PrismaOrder } from "@/src/generated/prisma/client"
 
 export function toOrderDTO(order: PrismaOrder): Order {
   return {
     id: order.id,
     order_no: order.orderNo,
-    date: order.date.toISOString().slice(0, 10),
+    date: formatDateKeyInAppTimeZone(order.date),
     type: order.type,
     boss: order.boss,
     created_by: order.createdBy ?? undefined,

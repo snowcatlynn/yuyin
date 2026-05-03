@@ -17,6 +17,7 @@ import {
    type DailyBill,
  } from "@/lib/store"
 import { getItalyBillingDateFromDate } from "@/lib/billing"
+import { formatDateInAppTimeZone, formatDateTimeInAppTimeZone } from "@/lib/datetime"
 import * as XLSX from "xlsx"
 
 interface AdminPanelProps {
@@ -198,6 +199,13 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
     }
     
     return true
+  }).sort((a, b) => {
+    const aCompleted = a.status === "completed" && a.completed_at
+    const bCompleted = b.status === "completed" && b.completed_at
+    if (aCompleted && bCompleted) {
+      return new Date(b.completed_at as string).getTime() - new Date(a.completed_at as string).getTime()
+    }
+    return 0
   })
 
   const statsWindowStart = useMemo(() => {
@@ -430,8 +438,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
   }
 
   const formatDate = (dateStr: string) => {
-    const d = new Date(dateStr)
-    return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`
+    return formatDateInAppTimeZone(dateStr)
   }
 
   if (isLoading) {
@@ -487,7 +494,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
             : statsRange === "since_last" && !lastSettlementEnd
               ? "未找到清算记录，显示全部"
               : statsWindowStart
-                ? `起始: ${statsWindowStart.toLocaleDateString("zh-CN")}`
+                ? `起始: ${formatDateInAppTimeZone(statsWindowStart)}`
                 : ""}
         </span>
       </div>
@@ -561,7 +568,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
                         {bill.order_count} 单 · 总金额 ¥{bill.total_amount} · 打手收入 ¥{bill.total_player_income} · 平台收入 ¥{bill.platform_income}
                       </div>
                       {isAdded && addedAt && (
-                        <div className="text-xs text-muted-foreground">加入时间: {new Date(addedAt).toLocaleString("zh-CN")}</div>
+                        <div className="text-xs text-muted-foreground">加入时间: {formatDateTimeInAppTimeZone(addedAt)}</div>
                       )}
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -629,85 +636,90 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
           </div>
         ) : (
           filteredOrders.map(order => {
-            const isCarryOverPending = order.status === "pending" && order.date < todayBillingDate
+             const isCarryOverPending = order.status === "pending" && order.date < todayBillingDate
+            const completedAtLabel = order.completed_at
+              ? formatDateTimeInAppTimeZone(order.completed_at)
+              : "-"
 
-            return (
-            <div key={order.id} className="bg-card rounded-xl border border-border overflow-hidden">
-              {/* Card Header */}
-              <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  {getStatusIcon(order.status)}
-                  <span className="text-sm font-medium">{getStatusText(order.status)}</span>
-                  {isCarryOverPending && (
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 border border-amber-500/20">
-                      跨日待结
-                    </span>
-                  )}
-                </div>
-                <span className="text-sm text-muted-foreground">{order.date}</span>
-              </div>
+             return (
+             <div key={order.id} className="bg-card rounded-xl border border-border overflow-hidden">
+               {/* Card Header */}
+               <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+                 <div className="flex items-center gap-2">
+                   {getStatusIcon(order.status)}
+                   <span className="text-sm font-medium">{getStatusText(order.status)}</span>
+                   {isCarryOverPending && (
+                     <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 border border-amber-500/20">
+                       跨日待结
+                     </span>
+                   )}
+                 </div>
+                <span className="text-sm text-muted-foreground">
+                  {order.status === "completed" ? `完成: ${completedAtLabel}` : order.date}
+                </span>
+               </div>
 
-              {/* Card Body */}
-              <div className="p-4">
-                <div className="flex justify-between items-start mb-3">
-                  <div>
-                    <p className="font-mono text-sm text-muted-foreground">{order.order_no}</p>
-                    <p className="font-medium mt-0.5">{order.boss}</p>
-                    {order.created_by && <p className="text-xs text-muted-foreground mt-1">下单人：{order.created_by}</p>}
-                  </div>
-                  <p className="text-lg font-bold">¥{order.amount}</p>
-                </div>
+               {/* Card Body */}
+               <div className="p-4">
+                 <div className="flex justify-between items-start mb-3">
+                   <div>
+                     <p className="font-mono text-sm text-muted-foreground">{order.order_no}</p>
+                     <p className="font-medium mt-0.5">{order.boss}</p>
+                     {order.created_by && <p className="text-xs text-muted-foreground mt-1">下单人：{order.created_by}</p>}
+                   </div>
+                   <p className="text-lg font-bold">¥{order.amount}</p>
+                 </div>
 
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="text-muted-foreground">陪玩/打手:</span>
-                  <div className="flex flex-wrap gap-1">
-                    {order.players.map((player: string, i: number) => (
-                      <span key={i} className="px-2 py-0.5 bg-muted rounded text-foreground">
-                        {player}
-                      </span>
-                    ))}
-                  </div>
-                </div>
+                 <div className="flex items-center gap-2 text-sm">
+                   <span className="text-muted-foreground">陪玩/打手:</span>
+                   <div className="flex flex-wrap gap-1">
+                     {order.players.map((player: string, i: number) => (
+                       <span key={i} className="px-2 py-0.5 bg-muted rounded text-foreground">
+                         {player}
+                       </span>
+                     ))}
+                   </div>
+                 </div>
 
-                <div className="flex items-center gap-2 text-sm mt-2">
-                  <span className="text-muted-foreground">分账:</span>
-                  {order.players.map((player: string, i: number) => (
-                    <span key={i} className="text-foreground">
-                      {player} ¥{order.split_amount[i]}
-                    </span>
-                  ))}
-                </div>
-              </div>
+                 <div className="flex items-center gap-2 text-sm mt-2">
+                   <span className="text-muted-foreground">分账:</span>
+                   {order.players.map((player: string, i: number) => (
+                     <span key={i} className="text-foreground">
+                       {player} ¥{order.split_amount[i]}
+                     </span>
+                   ))}
+                 </div>
+               </div>
 
-              {/* Card Actions */}
-              {order.status === "pending" && (
-                <div className="px-4 py-3 border-t border-border flex gap-2">
-                  <button
-                    onClick={() => handleStatusChange(order.order_no, "completed")}
-                    className="flex-1 py-2 text-sm font-medium rounded-lg bg-green-500/10 text-green-600 hover:bg-green-500/20 transition-colors"
-                  >
-                    标记完成
-                  </button>
-                  <button
-                    onClick={() => handleStatusChange(order.order_no, "cancelled")}
-                    className="flex-1 py-2 text-sm font-medium rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors"
-                  >
-                    取消订单
-                  </button>
-                </div>
-              )}
-              {order.status !== "completed" && (
-                <div className="px-4 py-3 border-t border-border">
-                  <button
-                    onClick={() => handleEditOrder(order)}
-                    className="w-full py-2 text-sm font-medium rounded-lg bg-foreground/5 text-foreground hover:bg-foreground/10 transition-colors"
-                  >
-                    编辑订单
-                  </button>
-                </div>
-              )}
-            </div>
-          )})
+               {/* Card Actions */}
+               {order.status === "pending" && (
+                 <div className="px-4 py-3 border-t border-border flex gap-2">
+                   <button
+                     onClick={() => handleStatusChange(order.order_no, "completed")}
+                     className="flex-1 py-2 text-sm font-medium rounded-lg bg-green-500/10 text-green-600 hover:bg-green-500/20 transition-colors"
+                   >
+                     标记完成
+                   </button>
+                   <button
+                     onClick={() => handleStatusChange(order.order_no, "cancelled")}
+                     className="flex-1 py-2 text-sm font-medium rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors"
+                   >
+                     取消订单
+                   </button>
+                 </div>
+               )}
+               {order.status !== "completed" && (
+                 <div className="px-4 py-3 border-t border-border">
+                   <button
+                     onClick={() => handleEditOrder(order)}
+                     className="w-full py-2 text-sm font-medium rounded-lg bg-foreground/5 text-foreground hover:bg-foreground/10 transition-colors"
+                   >
+                     编辑订单
+                   </button>
+                 </div>
+               )}
+             </div>
+           )})
         )}
       </div>
 
