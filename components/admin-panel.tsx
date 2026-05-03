@@ -7,6 +7,7 @@ import {
    addDailyBill,
    getDailyBills,
    getCompletedOrdersByDate,
+   createSettlement,
    getSettlements,
    getOrders,
    settleDailyBills,
@@ -24,6 +25,7 @@ interface AdminPanelProps {
 
 type FilterType = "all" | "pending" | "completed" | "cancelled"
 type StatsRange = "since_last" | "1" | "3" | "7"
+type SettlementInputMode = "order_no" | "order_id"
 
 export function AdminPanel({ onBack }: AdminPanelProps) {
   const [orders, setOrders] = useState<Order[]>([])
@@ -52,6 +54,10 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
   const [statsRange, setStatsRange] = useState<StatsRange>("since_last")
   const [lastSettlementEnd, setLastSettlementEnd] = useState<string | null>(null)
   const [isLoadingSettlements, setIsLoadingSettlements] = useState(true)
+  const [showSettlementModal, setShowSettlementModal] = useState(false)
+  const [settlementInput, setSettlementInput] = useState("")
+  const [settlementInputMode, setSettlementInputMode] = useState<SettlementInputMode>("order_id")
+  const [isCreatingSettlement, setIsCreatingSettlement] = useState(false)
   const todayBillingDate = getItalyBillingDateFromDate(new Date())
 
   const refreshOrders = useCallback(async () => {
@@ -255,6 +261,32 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
     } finally {
       setIsSettlingDailyBills(false)
     }
+  }
+
+  const handleCreateSettlement = async () => {
+    const value = settlementInput.trim()
+    if (!value) {
+      alert("请输入订单号或订单ID")
+      return
+    }
+
+    setIsCreatingSettlement(true)
+    const payload = settlementInputMode === "order_id"
+      ? { from_order_id: value }
+      : { from_order_no: value }
+    const result = await createSettlement(payload)
+    setIsCreatingSettlement(false)
+
+    if (!result) {
+      alert("清算失败，请检查订单是否已完成")
+      return
+    }
+
+    alert(`已清算 ${result.orders.length} 单，生成账单 ${result.settlement.id}`)
+    setShowSettlementModal(false)
+    setSettlementInput("")
+    refreshSettlements()
+    refreshOrders()
   }
 
   // 导出相关数据
@@ -487,6 +519,12 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground whitespace-nowrap">共 {dailyBills.length} 天</span>
+              <button
+                onClick={() => setShowSettlementModal(true)}
+                className="px-3 py-2 rounded-lg border border-border text-sm font-medium hover:bg-muted transition-colors"
+              >
+                统一清算
+              </button>
               <button
                 onClick={handleSettleDailyBills}
                 disabled={isSettlingDailyBills}
@@ -846,6 +884,72 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
               >
                 <Download className="w-4 h-4" />
                 导出 Excel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Settlement Modal */}
+      {showSettlementModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={() => setShowSettlementModal(false)}
+          />
+          <div className="relative bg-card rounded-2xl border border-border w-full max-w-md overflow-hidden shadow-xl">
+            <div className="px-6 py-4 border-b border-border">
+              <h2 className="text-lg font-semibold">统一清算</h2>
+              <p className="text-sm text-muted-foreground mt-1">从指定订单开始按完成时间清算</p>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setSettlementInputMode("order_id")}
+                  className={`px-3 py-1.5 rounded-full text-sm transition-colors ${
+                    settlementInputMode === "order_id"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-foreground hover:bg-muted/80"
+                  }`}
+                >
+                  订单ID
+                </button>
+                <button
+                  onClick={() => setSettlementInputMode("order_no")}
+                  className={`px-3 py-1.5 rounded-full text-sm transition-colors ${
+                    settlementInputMode === "order_no"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted text-foreground hover:bg-muted/80"
+                  }`}
+                >
+                  订单号
+                </button>
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">
+                  {settlementInputMode === "order_id" ? "订单ID" : "订单号"}
+                </label>
+                <Input
+                  value={settlementInput}
+                  onChange={(e) => setSettlementInput(e.target.value)}
+                  placeholder={settlementInputMode === "order_id" ? "例如 a92af308-4bb0-475c-aa7b-cdceb12f23f4" : "例如 ABC123"}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">只会清算已完成且未结算的订单。</p>
+            </div>
+            <div className="px-6 py-4 border-t border-border flex gap-3">
+              <button
+                onClick={() => setShowSettlementModal(false)}
+                className="flex-1 py-3 text-sm font-medium rounded-xl border border-border hover:bg-muted transition-colors"
+              >
+                取消
+              </button>
+              <button
+                onClick={handleCreateSettlement}
+                disabled={isCreatingSettlement}
+                className="flex-1 py-3 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
+              >
+                {isCreatingSettlement ? "清算中..." : "开始清算"}
               </button>
             </div>
           </div>

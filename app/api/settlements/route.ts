@@ -86,14 +86,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Settlement 未生成，请运行 prisma generate 并部署迁移" }, { status: 500 })
   }
 
-  const payload = (await request.json()) as { from_order_no?: string }
+  const payload = (await request.json()) as { from_order_no?: string; from_order_id?: string }
   const fromOrderNo = payload.from_order_no?.trim()
-  if (!fromOrderNo) {
-    return NextResponse.json({ error: "from_order_no is required" }, { status: 400 })
+  const fromOrderId = payload.from_order_id?.trim()
+  if (!fromOrderNo && !fromOrderId) {
+    return NextResponse.json({ error: "from_order_no or from_order_id is required" }, { status: 400 })
   }
 
   const startOrder = await prisma.order.findUnique({
-    where: { orderNo: fromOrderNo },
+    where: fromOrderId ? { id: fromOrderId } : { orderNo: fromOrderNo as string },
   })
 
   if (!startOrder || startOrder.status !== "completed" || !startOrder.completedAt) {

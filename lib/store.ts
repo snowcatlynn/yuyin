@@ -431,12 +431,12 @@ export async function getSettlements(): Promise<Settlement[]> {
   }
 }
 
-export async function createSettlement(fromOrderNo: string): Promise<{ settlement: Settlement; orders: Order[] } | null> {
+export async function createSettlement(input: { from_order_no?: string; from_order_id?: string }): Promise<{ settlement: Settlement; orders: Order[] } | null> {
   try {
     const response = await fetch("/api/settlements", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ from_order_no: fromOrderNo }),
+      body: JSON.stringify(input),
     })
 
     if (!response.ok) return null
