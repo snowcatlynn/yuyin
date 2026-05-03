@@ -282,6 +282,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
       return
     }
 
+    exportOrdersToExcel(result.orders, `清算账单_${result.settlement.id}.xlsx`)
     alert(`已清算 ${result.orders.length} 单，生成账单 ${result.settlement.id}`)
     setShowSettlementModal(false)
     setSettlementInput("")
@@ -290,9 +291,8 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
   }
 
   // 导出相关数据
-  const exportData = useMemo(() => {
-    // 订单明细
-    const orderDetails = exportOrders.map(o => ({
+  const buildExportData = (sourceOrders: Order[]) => {
+    const orderDetails = sourceOrders.map(o => ({
       单号: o.order_no,
       日期: o.date,
       类型: o.type,
@@ -304,9 +304,8 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
       状态: "已完成"
     }))
 
-    // 打手明细 - 每个打手每单一条记录
     const playerDetails: { 单号: string; 日期: string; 类型: string; 打手: string; 分账金额: number }[] = []
-    exportOrders.forEach(o => {
+    sourceOrders.forEach(o => {
       o.players.forEach((player: string, i: number) => {
         playerDetails.push({
           单号: o.order_no,
@@ -318,9 +317,8 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
       })
     })
 
-    // 打手汇总
     const playerSummaryMap = new Map<string, { count: number; total: number }>()
-    exportOrders.forEach(o => {
+    sourceOrders.forEach(o => {
       o.players.forEach((player: string, i: number) => {
         const existing = playerSummaryMap.get(player) || { count: 0, total: 0 }
         playerSummaryMap.set(player, {
@@ -335,8 +333,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
       总收入: data.total
     })).sort((a, b) => b.总收入 - a.总收入)
 
-    // 总计
-    const totalAmount = exportOrders.reduce((sum, o) => sum + Number(o.amount), 0)
+    const totalAmount = sourceOrders.reduce((sum, o) => sum + Number(o.amount), 0)
     const totalPlayerIncome = playerSummary.reduce((sum, p) => sum + p.总收入, 0)
 
     return {
@@ -344,67 +341,71 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
       playerDetails,
       playerSummary,
       stats: {
-        orderCount: exportOrders.length,
+        orderCount: sourceOrders.length,
         totalAmount,
         totalPlayerIncome,
         platformIncome: totalAmount - totalPlayerIncome
       }
     }
-  }, [exportOrders])
+  }
 
-  const handleExport = () => {
-    if (exportData.orderDetails.length === 0) {
-      alert("所选日期没有已完结的订单")
+  const exportOrdersToExcel = (sourceOrders: Order[], fileName: string) => {
+    if (sourceOrders.length === 0) {
+      alert("没有可导出的订单")
       return
     }
 
+    const data = buildExportData(sourceOrders)
     const wb = XLSX.utils.book_new()
-    
-    // Sheet 1: 订单明细
-    const ws1 = XLSX.utils.json_to_sheet(exportData.orderDetails)
+
+    const ws1 = XLSX.utils.json_to_sheet(data.orderDetails)
     ws1["!cols"] = [
-      { wch: 18 }, // 单号
-      { wch: 12 }, // 日期
-      { wch: 14 }, // 类型
-      { wch: 12 }, // 老板
-      { wch: 12 }, // 下单人
-      { wch: 10 }, // 金额
-      { wch: 10 }, // 保底
-      { wch: 20 }, // 陪玩
-      { wch: 8 },  // 状态
+      { wch: 18 },
+      { wch: 12 },
+      { wch: 14 },
+      { wch: 12 },
+      { wch: 12 },
+      { wch: 10 },
+      { wch: 10 },
+      { wch: 20 },
+      { wch: 8 },
     ]
     XLSX.utils.book_append_sheet(wb, ws1, "订单明细")
 
-    // Sheet 2: 打手明细
-    const ws2 = XLSX.utils.json_to_sheet(exportData.playerDetails)
+    const ws2 = XLSX.utils.json_to_sheet(data.playerDetails)
     ws2["!cols"] = [
-      { wch: 18 }, // 单号
-      { wch: 12 }, // 日期
-      { wch: 14 }, // 类型
-      { wch: 12 }, // 打手
-      { wch: 12 }, // 分账金额
+      { wch: 18 },
+      { wch: 12 },
+      { wch: 14 },
+      { wch: 12 },
+      { wch: 12 },
     ]
     XLSX.utils.book_append_sheet(wb, ws2, "打手明细")
 
-    // Sheet 3: 打手汇总
     const summaryWithTotal = [
-      ...exportData.playerSummary,
-      { 打手: "---", 接单数: "---", 总收入: "---" } as unknown as typeof exportData.playerSummary[0],
-      { 打手: "合计", 接单数: exportData.playerSummary.reduce((s, p) => s + p.接单数, 0), 总收入: exportData.stats.totalPlayerIncome }
+      ...data.playerSummary,
+      { 打手: "---", 接单数: "---", 总收入: "---" } as unknown as typeof data.playerSummary[0],
+      { 打手: "合计", 接单数: data.playerSummary.reduce((s, p) => s + p.接单数, 0), 总收入: data.stats.totalPlayerIncome }
     ]
     const ws3 = XLSX.utils.json_to_sheet(summaryWithTotal)
     ws3["!cols"] = [
-      { wch: 12 }, // 打手
-      { wch: 10 }, // 接单数
-      { wch: 12 }, // 总收入
+      { wch: 12 },
+      { wch: 10 },
+      { wch: 12 },
     ]
     XLSX.utils.book_append_sheet(wb, ws3, "打手汇总")
 
-    // 导出
-    const fileName = `账单_${exportDate}.xlsx`
     XLSX.writeFile(wb, fileName)
-    setShowExportModal(false)
   }
+
+  const exportData = useMemo(() => {
+    return buildExportData(exportOrders)
+   }, [exportOrders])
+
+  const handleExport = () => {
+    exportOrdersToExcel(exportOrders, `账单_${exportDate}.xlsx`)
+     setShowExportModal(false)
+   }
 
   const getStatusIcon = (status: Order["status"]) => {
     switch (status) {
@@ -935,7 +936,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
                   placeholder={settlementInputMode === "order_id" ? "例如 a92af308-4bb0-475c-aa7b-cdceb12f23f4" : "例如 ABC123"}
                 />
               </div>
-              <p className="text-xs text-muted-foreground">只会清算已完成且未结算的订单。</p>
+              <p className="text-xs text-muted-foreground">只会清算已完成且未结算的订单，成功后会自动下载 Excel。</p>
             </div>
             <div className="px-6 py-4 border-t border-border flex gap-3">
               <button

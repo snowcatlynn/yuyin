@@ -461,4 +461,18 @@ export async function getSettlementBackup(fromOrderNo: string): Promise<Order[]>
   }
 }
 
+export async function getSettlementOrders(settlementId: string): Promise<Order[]> {
+  try {
+    const response = await fetch(`/api/settlements/${encodeURIComponent(settlementId)}/orders`, {
+      cache: "no-store",
+    })
+    if (!response.ok) return []
+
+    return (await response.json()) as Order[]
+  } catch (error) {
+    console.error("Failed to fetch settlement orders:", error)
+    return []
+  }
+}
+
 export type { DailyBill, Order, OrderType, Settlement }
