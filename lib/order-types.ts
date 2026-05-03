@@ -55,3 +55,15 @@ export interface CreateInternalOrderInput extends CreateOrderInput {
   created_by: string
   confirm_ack: boolean
 }
+
+export interface Settlement {
+  id: string
+  created_at: string
+  created_by: string
+  start_completed_at: string
+  end_completed_at: string
+  order_count: number
+  total_amount: number
+  total_player_income: number
+  platform_income: number
+}

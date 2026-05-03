@@ -1,4 +1,4 @@
-import type { CreateInternalOrderInput, CreateOrderInput, DailyBill, Order, OrderStatus, OrderType } from "@/lib/order-types"
+import type { CreateInternalOrderInput, CreateOrderInput, DailyBill, Order, OrderStatus, OrderType, Settlement } from "@/lib/order-types"
 
 const nowIso = new Date().toISOString()
 
@@ -419,4 +419,46 @@ export async function updateOrderAdmin(orderNo: string, updates: {
   }
 }
 
-export type { DailyBill, Order, OrderType }
+export async function getSettlements(): Promise<Settlement[]> {
+  try {
+    const response = await fetch("/api/settlements", { cache: "no-store" })
+    if (!response.ok) return []
+
+    return (await response.json()) as Settlement[]
+  } catch (error) {
+    console.error("Failed to fetch settlements:", error)
+    return []
+  }
+}
+
+export async function createSettlement(fromOrderNo: string): Promise<{ settlement: Settlement; orders: Order[] } | null> {
+  try {
+    const response = await fetch("/api/settlements", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ from_order_no: fromOrderNo }),
+    })
+
+    if (!response.ok) return null
+    return (await response.json()) as { settlement: Settlement; orders: Order[] }
+  } catch (error) {
+    console.error("Failed to create settlement:", error)
+    return null
+  }
+}
+
+export async function getSettlementBackup(fromOrderNo: string): Promise<Order[]> {
+  try {
+    const response = await fetch(`/api/settlements/backup?from_order_no=${encodeURIComponent(fromOrderNo)}`, {
+      cache: "no-store",
+    })
+    if (!response.ok) return []
+
+    return (await response.json()) as Order[]
+  } catch (error) {
+    console.error("Failed to fetch settlement backup:", error)
+    return []
+  }
+}
+
+export type { DailyBill, Order, OrderType, Settlement }

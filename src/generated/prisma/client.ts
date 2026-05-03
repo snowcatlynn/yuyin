@@ -71,3 +71,8 @@ export type OrderAudit = Prisma.OrderAuditModel
  * 
  */
 export type DailyBill = Prisma.DailyBillModel
+/**
+ * Model Settlement
+ * 
+ */
+export type Settlement = Prisma.SettlementModel

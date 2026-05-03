@@ -56,7 +56,8 @@ export const ModelName = {
   Player: 'Player',
   DispatchSession: 'DispatchSession',
   OrderAudit: 'OrderAudit',
-  DailyBill: 'DailyBill'
+  DailyBill: 'DailyBill',
+  Settlement: 'Settlement'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -90,7 +91,10 @@ export const OrderScalarFieldEnum = {
   createdAt: 'createdAt',
   completedAt: 'completedAt',
   completedBy: 'completedBy',
-  notes: 'notes'
+  notes: 'notes',
+  settlementId: 'settlementId',
+  settledAt: 'settledAt',
+  settledBy: 'settledBy'
 } as const
 
 export type OrderScalarFieldEnum = (typeof OrderScalarFieldEnum)[keyof typeof OrderScalarFieldEnum]
@@ -156,6 +160,21 @@ export const DailyBillScalarFieldEnum = {
 } as const
 
 export type DailyBillScalarFieldEnum = (typeof DailyBillScalarFieldEnum)[keyof typeof DailyBillScalarFieldEnum]
+
+
+export const SettlementScalarFieldEnum = {
+  id: 'id',
+  createdAt: 'createdAt',
+  createdBy: 'createdBy',
+  startCompletedAt: 'startCompletedAt',
+  endCompletedAt: 'endCompletedAt',
+  orderCount: 'orderCount',
+  totalAmount: 'totalAmount',
+  totalPlayerIncome: 'totalPlayerIncome',
+  platformIncome: 'platformIncome'
+} as const
+
+export type SettlementScalarFieldEnum = (typeof SettlementScalarFieldEnum)[keyof typeof SettlementScalarFieldEnum]
 
 
 export const SortOrder = {

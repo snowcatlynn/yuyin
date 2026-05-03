@@ -23,10 +23,15 @@ model Order {
   completedAt DateTime? @map("completed_at") @db.Timestamptz(6)
   completedBy String?   @map("completed_by")
   notes       String?
+  settlementId String?   @map("settlement_id") @db.Uuid
+  settledAt   DateTime? @map("settled_at") @db.Timestamptz(6)
+  settledBy   String?   @map("settled_by")
+  settlement  Settlement? @relation(fields: [settlementId], references: [id])
 
   @@index([orderNo], map: "idx_orders_order_no")
   @@index([date], map: "idx_orders_date")
   @@index([status], map: "idx_orders_status")
+  @@index([settlementId], map: "idx_orders_settlement_id")
   @@map("orders")
 }
 
@@ -94,3 +99,18 @@ model DailyBill {
   @@map("daily_bills")
 }
 
+model Settlement {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy         String   @map("created_by")
+  startCompletedAt  DateTime @map("start_completed_at") @db.Timestamptz(6)
+  endCompletedAt    DateTime @map("end_completed_at") @db.Timestamptz(6)
+  orderCount        Int      @map("order_count")
+  totalAmount       Decimal  @map("total_amount") @db.Decimal(10, 2)
+  totalPlayerIncome Decimal  @map("total_player_income") @db.Decimal(10, 2)
+  platformIncome    Decimal  @map("platform_income") @db.Decimal(10, 2)
+  orders            Order[]
+
+  @@index([createdAt], map: "idx_settlements_created_at")
+  @@map("settlements")
+}
