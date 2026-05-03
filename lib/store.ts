@@ -475,4 +475,37 @@ export async function getSettlementOrders(settlementId: string): Promise<Order[]
   }
 }
 
+export type PlayerSettlementOrder = {
+  order_no: string
+  type: string
+  boss: string
+  date: string
+  completed_at?: string
+  amount: number
+  split_amount: number
+}
+
+export type PlayerSettlementSummary = {
+  player: string
+  cycle_start?: string
+  cycle_end: string
+  total_amount: number
+  actual_income: number
+  orders: PlayerSettlementOrder[]
+}
+
+export async function getPlayerSettlementSummary(name: string): Promise<PlayerSettlementSummary | null> {
+  try {
+    const response = await fetch(`/api/players/settlement?name=${encodeURIComponent(name)}`, {
+      cache: "no-store",
+    })
+    if (!response.ok) return null
+
+    return (await response.json()) as PlayerSettlementSummary
+  } catch (error) {
+    console.error("Failed to fetch player settlement summary:", error)
+    return null
+  }
+}
+
 export type { DailyBill, Order, OrderType, Settlement }

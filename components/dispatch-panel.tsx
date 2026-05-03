@@ -13,6 +13,8 @@ import {
   getOrderTypes,
   searchBosses,
   searchPlayers,
+  getPlayerSettlementSummary,
+  type PlayerSettlementSummary,
   type Package 
 } from "@/lib/store"
 import type { OrderType } from "@/lib/order-types"
@@ -40,9 +42,15 @@ export function DispatchPanel({ onBack, dispatcherName, onLogout }: DispatchPane
   const [submittedOrderNo, setSubmittedOrderNo] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isLoadingTypes, setIsLoadingTypes] = useState(true)
+  const [showPlayerSettlement, setShowPlayerSettlement] = useState(false)
+  const [playerQuery, setPlayerQuery] = useState("")
+  const [playerLookupSuggestions, setPlayerLookupSuggestions] = useState<string[]>([])
+  const [playerSettlement, setPlayerSettlement] = useState<PlayerSettlementSummary | null>(null)
+  const [isLoadingPlayerSettlement, setIsLoadingPlayerSettlement] = useState(false)
 
   const playerInputRefs = useRef<(HTMLInputElement | null)[]>([])
   const playerSearchTimers = useRef<Record<number, ReturnType<typeof setTimeout> | undefined>>({})
+  const playerLookupTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const selectedType = orderTypes.find((item) => item.code === typeCode)
 
@@ -152,6 +160,34 @@ export function DispatchPanel({ onBack, dispatcherName, onLogout }: DispatchPane
     } else {
       setBossSuggestions([])
     }
+  }
+
+  const handlePlayerLookupInput = (value: string) => {
+    setPlayerQuery(value)
+    setPlayerSettlement(null)
+
+    if (playerLookupTimer.current) {
+      clearTimeout(playerLookupTimer.current)
+    }
+
+    if (!value.trim()) {
+      setPlayerLookupSuggestions([])
+      return
+    }
+
+    playerLookupTimer.current = setTimeout(async () => {
+      const suggestions = await searchPlayers(value)
+      setPlayerLookupSuggestions(suggestions)
+    }, 300)
+  }
+
+  const selectPlayerLookup = async (name: string) => {
+    setPlayerQuery(name)
+    setPlayerLookupSuggestions([])
+    setIsLoadingPlayerSettlement(true)
+    const summary = await getPlayerSettlementSummary(name)
+    setIsLoadingPlayerSettlement(false)
+    setPlayerSettlement(summary)
   }
 
   const selectBossSuggestion = (suggestion: string) => {
@@ -281,6 +317,12 @@ export function DispatchPanel({ onBack, dispatcherName, onLogout }: DispatchPane
               {isLoggingOut ? "退出中..." : "退出登录"}
             </button>
           )}
+          <button
+            onClick={() => setShowPlayerSettlement(true)}
+            className="px-3 py-2 rounded-lg text-sm bg-primary text-primary-foreground hover:bg-primary/90"
+          >
+            结算查询
+          </button>
         </div>
       </header>
 
@@ -535,6 +577,110 @@ export function DispatchPanel({ onBack, dispatcherName, onLogout }: DispatchPane
           </Button>
         </div>
       </div>
+
+      {showPlayerSettlement && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={() => setShowPlayerSettlement(false)}
+          />
+          <div className="relative bg-card rounded-2xl border border-border w-full max-w-md max-h-[85dvh] overflow-hidden shadow-xl flex flex-col">
+            <div className="px-6 py-4 border-b border-border">
+              <h2 className="text-lg font-semibold">结算周期查询</h2>
+              <p className="text-sm text-muted-foreground mt-1">仅展示当前结算周期内已完成订单</p>
+            </div>
+            <div className="p-6 space-y-4 overflow-auto">
+              <div className="space-y-2">
+                <Label className="text-muted-foreground">打手</Label>
+                <div className="relative">
+                  <Input
+                    placeholder="输入打手名称"
+                    value={playerQuery}
+                    onChange={(e) => handlePlayerLookupInput(e.target.value)}
+                    onFocus={async () => {
+                      if (playerQuery.trim()) {
+                        const suggestions = await searchPlayers(playerQuery)
+                        setPlayerLookupSuggestions(suggestions)
+                      }
+                    }}
+                    onBlur={() => {
+                      setTimeout(() => setPlayerLookupSuggestions([]), 200)
+                    }}
+                    className="h-12 text-base"
+                  />
+                  {playerLookupSuggestions.length > 0 && (
+                    <div className="absolute z-20 top-full left-0 right-0 mt-1 bg-card border border-border rounded-xl shadow-lg overflow-hidden">
+                      {playerLookupSuggestions.map((suggestion) => (
+                        <button
+                          key={suggestion}
+                          onClick={() => selectPlayerLookup(suggestion)}
+                          className="w-full px-4 py-3 text-left hover:bg-muted transition-colors text-foreground"
+                        >
+                          {suggestion}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {isLoadingPlayerSettlement && (
+                <div className="text-sm text-muted-foreground">正在加载结算明细...</div>
+              )}
+
+              {!isLoadingPlayerSettlement && playerSettlement && (
+                <div className="space-y-4">
+                  <div className="bg-muted/50 rounded-xl p-4 space-y-2">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground">总额</span>
+                      <span className="font-medium">¥{playerSettlement.total_amount}</span>
+                    </div>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground">实际收入 (97%)</span>
+                      <span className="font-medium text-emerald-600">¥{playerSettlement.actual_income}</span>
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {playerSettlement.cycle_start
+                        ? `周期开始: ${new Date(playerSettlement.cycle_start).toLocaleString("zh-CN")}`
+                        : "周期开始: 初始"}
+                    </div>
+                  </div>
+
+                  {playerSettlement.orders.length === 0 ? (
+                    <div className="text-sm text-muted-foreground">当前周期暂无已完成订单</div>
+                  ) : (
+                    <div className="space-y-3">
+                      {playerSettlement.orders.map((order) => (
+                        <div key={order.order_no} className="rounded-xl border border-border p-4">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <div className="text-sm font-medium">{order.order_no}</div>
+                              <div className="text-xs text-muted-foreground">{order.type} · {order.boss}</div>
+                            </div>
+                            <div className="text-right">
+                              <div className="text-sm font-semibold">¥{order.split_amount}</div>
+                              <div className="text-xs text-muted-foreground">完成: {order.completed_at ? new Date(order.completed_at).toLocaleDateString("zh-CN") : "-"}</div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+            <div className="px-6 py-4 border-t border-border">
+              <Button
+                variant="outline"
+                className="w-full h-12"
+                onClick={() => setShowPlayerSettlement(false)}
+              >
+                关闭
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
