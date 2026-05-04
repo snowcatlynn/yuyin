@@ -100,6 +100,19 @@ export async function POST(request: Request) {
         })
       }
 
+      await tx.orderAudit.create({
+        data: {
+          orderId: createdOrder.id,
+          actor: createdBy ?? "unknown",
+          changes: {
+            action: "create",
+            source: "dispatch",
+            order_no: createdOrder.orderNo,
+            ip,
+          },
+        },
+      })
+
       return createdOrder
     })
 
