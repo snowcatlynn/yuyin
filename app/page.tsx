@@ -108,19 +108,19 @@ export default function Home() {
             </div>
           </button>
 
-          {/* 内部下单 - 打手内部 */}
-          <button
-            onClick={() => setCurrentPanel("internal")}
-            className="w-full flex items-center gap-4 p-5 bg-card rounded-xl border border-border shadow-sm hover:shadow-md hover:border-primary/30 transition-all active:scale-[0.98]"
-          >
-            <div className="w-14 h-14 rounded-xl bg-purple-500/10 flex items-center justify-center">
-              <UserPlus className="w-7 h-7 text-purple-500" />
-            </div>
-            <div className="text-left">
-              <h2 className="text-lg font-semibold text-foreground">内部下单</h2>
-              <p className="text-sm text-muted-foreground">打手内部下单</p>
-            </div>
-          </button>
+          {/*/!* 内部下单 - 打手内部 *!/*/}
+          {/*<button*/}
+          {/*  onClick={() => setCurrentPanel("internal")}*/}
+          {/*  className="w-full flex items-center gap-4 p-5 bg-card rounded-xl border border-border shadow-sm hover:shadow-md hover:border-primary/30 transition-all active:scale-[0.98]"*/}
+          {/*>*/}
+          {/*  <div className="w-14 h-14 rounded-xl bg-purple-500/10 flex items-center justify-center">*/}
+          {/*    <UserPlus className="w-7 h-7 text-purple-500" />*/}
+          {/*  </div>*/}
+          {/*  <div className="text-left">*/}
+          {/*    <h2 className="text-lg font-semibold text-foreground">内部下单</h2>*/}
+          {/*    <p className="text-sm text-muted-foreground">打手内部下单</p>*/}
+          {/*  </div>*/}
+          {/*</button>*/}
 
           {/* 结单 - 打手用 */}
           <button
