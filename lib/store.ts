@@ -337,9 +337,13 @@ export async function getAllPlayers(): Promise<string[]> {
   }
 }
 
-export async function getCompletedOrdersByDate(date: string): Promise<Order[]> {
+export async function getCompletedOrdersByDate(date: string, player?: string): Promise<Order[]> {
   try {
-    const response = await fetch(`/api/orders/completed?date=${date}`, {
+    const query = new URLSearchParams({ date })
+    if (player?.trim()) {
+      query.set("player", player.trim())
+    }
+    const response = await fetch(`/api/orders/completed?${query.toString()}`, {
       cache: "no-store",
     })
     if (!response.ok) return []

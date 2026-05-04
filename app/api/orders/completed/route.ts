@@ -7,6 +7,7 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url)
     const date = searchParams.get("date")
+    const player = searchParams.get("player")?.trim()
 
     if (!date) {
       return NextResponse.json({ error: "date is required" }, { status: 400 })
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
           gte: start,
           lt: end,
         },
+        ...(player ? { players: { has: player } } : {}),
       },
       orderBy: { completedAt: "asc" },
     })
