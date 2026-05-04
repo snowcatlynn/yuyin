@@ -18,9 +18,21 @@ function toDate(input: DateInput): Date {
   return input instanceof Date ? input : new Date(input)
 }
 
+function isValidTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat(DEFAULT_LOCALE, { timeZone }).format(new Date())
+    return true
+  } catch {
+    return false
+  }
+}
+
 function resolveTimeZone(): string {
   if (typeof process !== "undefined") {
-    return process.env.TZ || process.env.NEXT_PUBLIC_TZ || DEFAULT_TIME_ZONE
+    const tz = process.env.TZ || process.env.NEXT_PUBLIC_TZ
+    if (tz && isValidTimeZone(tz)) {
+      return tz
+    }
   }
   return DEFAULT_TIME_ZONE
 }

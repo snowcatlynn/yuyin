@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { FileText, CheckCircle, Settings, UserPlus } from "lucide-react"
+import { FileText, CheckCircle, Settings } from "lucide-react"
 import DispatchAuthPanel from "@/components/dispatch-auth-panel"
 import AdminAuthPanel from "@/components/admin-auth-panel"
 import { DispatchPanel } from "@/components/dispatch-panel"
