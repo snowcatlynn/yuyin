@@ -137,22 +137,22 @@ export function DailyOrdersPanel({ onBack }: DailyOrdersPanelProps) {
             </div>
             <p className="text-xs text-muted-foreground">仅展示本人当日已结单数据</p>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <div className="flex items-center gap-2 text-muted-foreground text-sm">
-                <Package className="w-4 h-4" />
-                订单数
-              </div>
-              <div className="text-2xl font-semibold mt-2">{orders.length}</div>
-            </div>
-            <div className="rounded-2xl border border-border bg-card p-4">
-              <div className="flex items-center gap-2 text-muted-foreground text-sm">
-                <DollarSign className="w-4 h-4" />
-                总金额
-              </div>
-              <div className="text-2xl font-semibold mt-2">¥{totalAmount.toFixed(2)}</div>
-            </div>
-          </div>
+          {/*<div className="grid grid-cols-2 gap-3">*/}
+          {/*  <div className="rounded-2xl border border-border bg-card p-4">*/}
+          {/*    <div className="flex items-center gap-2 text-muted-foreground text-sm">*/}
+          {/*      <Package className="w-4 h-4" />*/}
+          {/*      订单数*/}
+          {/*    </div>*/}
+          {/*    <div className="text-2xl font-semibold mt-2">{orders.length}</div>*/}
+          {/*  </div>*/}
+          {/*  <div className="rounded-2xl border border-border bg-card p-4">*/}
+          {/*    <div className="flex items-center gap-2 text-muted-foreground text-sm">*/}
+          {/*      <DollarSign className="w-4 h-4" />*/}
+          {/*      总金额*/}
+          {/*    </div>*/}
+          {/*    <div className="text-2xl font-semibold mt-2">¥{totalAmount.toFixed(2)}</div>*/}
+          {/*  </div>*/}
+          {/*</div>*/}
 
           <div className="rounded-2xl border border-border bg-card p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-sm">
