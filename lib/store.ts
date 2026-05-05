@@ -83,22 +83,22 @@ export const DEFAULT_ORDER_TYPES: OrderType[] = [
 
 export const ORDER_TYPE_PACKAGES_BY_CODE: Record<string, Package[]> = {
     "confidential-experience": [
-        { name: "航天 38R", price: 38, guarantee: 799 },
-        { name: "大坝 38R", price: 38, guarantee: 966 },
+        { name: "航天 38R", price: 38, guarantee: 688 },
+        { name: "大坝 38R", price: 38, guarantee: 688 },
     ],
     "top-secret-experience": [
-        { name: "航天 78R", price: 78, guarantee: 966 },
-        { name: "巴克什 88R", price: 88, guarantee: 888 },
+        { name: "航天 78R", price: 78, guarantee: 968 },
+        // { name: "巴克什 88R", price: 88, guarantee: 968 },
     ],
     "confidential-normal": [
-        { name: "航天 48R", price: 48, guarantee: 688 },
-        { name: "航天 138R", price: 138, guarantee: 2888 },
-        { name: "大坝 48R", price: 48, guarantee: 766 },
-        { name: "大坝 138R", price: 138, guarantee: 3188 },
+        { name: "航天 48R", price: 48, guarantee: 588 },
+        { name: "航天 138R", price: 138, guarantee: 2088 },
+        { name: "大坝 48R", price: 48, guarantee: 666 },
+        { name: "大坝 138R", price: 138, guarantee: 2288 },
     ],
     "top-secret-normal": [
         { name: "航天 98R", price: 98, guarantee: 888 },
-        { name: "航天 138R", price: 138, guarantee: 1366 },
+        { name: "航天 138R", price: 228, guarantee: 2088 },
     ],
     companion: [
         { name: "单陪 1小时", price: 45 },
