@@ -92,6 +92,7 @@ export const OrderScalarFieldEnum = {
   completedAt: 'completedAt',
   completedBy: 'completedBy',
   notes: 'notes',
+  completionCode: 'completionCode',
   settlementId: 'settlementId',
   settledAt: 'settledAt',
   settledBy: 'settledBy'

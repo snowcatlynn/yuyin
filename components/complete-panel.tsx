@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react"
 import { ArrowLeft, CheckCircle, AlertCircle, Package, User, DollarSign, Calendar, Gamepad2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { getOrderByNo, completeOrder, type Order } from "@/lib/store"
+import { getOrderByCode, completeOrder, type Order } from "@/lib/store"
 import { formatDateTimeInAppTimeZone } from "@/lib/datetime"
 
 interface CompletePanelProps {
@@ -12,25 +12,30 @@ interface CompletePanelProps {
 }
 
 export function CompletePanel({ onBack }: CompletePanelProps) {
-  const [orderNo, setOrderNo] = useState("")
+  const [completionCode, setCompletionCode] = useState("")
   const [searchedOrder, setSearchedOrder] = useState<Order | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [completed, setCompleted] = useState(false)
   const [isSearching, setIsSearching] = useState(false)
   const [isCompleting, setIsCompleting] = useState(false)
 
-  // 自动搜索，输入后延迟 500ms
   const searchOrder = useCallback(async (value: string) => {
-    const trimmed = value.trim()
-    if (!trimmed) {
+    const code = value.replace(/\D/g, '').slice(0, 4)
+    if (code.length !== 4) {
       setSearchedOrder(null)
       setNotFound(false)
       return
     }
 
+    if (code === "0000") {
+      setSearchedOrder(null)
+      setNotFound(true)
+      return
+    }
+
     setIsSearching(true)
     try {
-      const order = await getOrderByNo(trimmed)
+      const order = await getOrderByCode(code)
       if (order) {
         setSearchedOrder(order)
         setNotFound(false)
@@ -38,6 +43,10 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
         setSearchedOrder(null)
         setNotFound(true)
       }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "查询失败")
+      setSearchedOrder(null)
+      setNotFound(false)
     } finally {
       setIsSearching(false)
     }
@@ -45,18 +54,28 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      searchOrder(orderNo)
+      searchOrder(completionCode)
     }, 500)
     return () => clearTimeout(timer)
-  }, [orderNo, searchOrder])
+  }, [completionCode, searchOrder])
 
   const handleComplete = async () => {
     if (searchedOrder) {
+      if (completionCode.length !== 4) {
+        alert("请输入4位结单码")
+        return
+      }
+      if (completionCode === "0000") {
+        alert("禁止使用初始结单码")
+        return
+      }
       setIsCompleting(true)
       try {
-        const result = await completeOrder(searchedOrder.order_no, searchedOrder.players[0] || "未知")
+        const result = await completeOrder(searchedOrder.order_no, searchedOrder.players[0] || "未知", completionCode)
         if (result) {
           setCompleted(true)
+        } else {
+          alert("结单失败，请检查结单码是否正确")
         }
       } finally {
         setIsCompleting(false)
@@ -89,7 +108,7 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
           <div className="space-y-3 pt-4">
             <Button 
               onClick={() => {
-                setOrderNo("")
+                setCompletionCode("")
                 setSearchedOrder(null)
                 setCompleted(false)
               }} 
@@ -116,26 +135,30 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
-        <h1 className="text-lg font-semibold">结单</h1>
+        <h1 className="text-lg font-semibold">结单码</h1>
       </header>
 
       {/* 主内容区 - 居中 */}
-      <div className="flex-1 flex flex-col items-center justify-center p-6">
-        <div className="w-full max-w-md space-y-8">
+      <div className="flex-1 flex flex-col items-center p-6">
+        <div className="w-full max-w-md space-y-8 mt-12">
           {/* 输入区域 */}
           <div className="text-center space-y-6">
             <div className="space-y-2">
-              <h2 className="text-2xl font-bold text-foreground">输入单号</h2>
-              <p className="text-muted-foreground">输入订单号后自动查询</p>
+              <h2 className="text-2xl font-bold text-foreground">输入结单码</h2>
+              <p className="text-muted-foreground">输入老板/派单员提供的4位结单码</p>
             </div>
             
             <div className="relative">
               <Input
-                placeholder="请输入订单号..."
-                value={orderNo}
-                onChange={e => setOrderNo(e.target.value)}
-                className="h-14 text-center text-lg font-mono tracking-wider bg-card border-2 border-border focus:border-primary rounded-2xl shadow-sm"
+                type="tel"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                placeholder="4位纯数字"
+                value={completionCode}
+                onChange={e => setCompletionCode(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                className="h-16 text-center text-3xl font-mono tracking-widest bg-card border-2 border-border focus:border-primary rounded-2xl shadow-sm"
                 autoFocus
+                disabled={isSearching}
               />
               {isSearching && (
                 <div className="absolute right-4 top-1/2 -translate-y-1/2">
@@ -146,13 +169,13 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
           </div>
 
           {/* 未找到提示 */}
-          {notFound && orderNo.trim() && (
+          {notFound && completionCode.length === 4 && (
             <div className="bg-destructive/5 border border-destructive/20 rounded-2xl p-6 text-center animate-in fade-in slide-in-from-bottom-4 duration-300">
               <div className="w-14 h-14 mx-auto rounded-full bg-destructive/10 flex items-center justify-center mb-4">
                 <AlertCircle className="w-7 h-7 text-destructive" />
               </div>
-              <p className="font-medium text-foreground">未找到订单</p>
-              <p className="text-sm text-muted-foreground mt-1">请检查单号是否正确</p>
+              <p className="font-medium text-foreground">未找到待结订单</p>
+              <p className="text-sm text-muted-foreground mt-1">请检查结单码是否正确或订单已结</p>
             </div>
           )}
 
@@ -160,30 +183,13 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
           {searchedOrder && (
             <div className="bg-card border border-border rounded-2xl shadow-lg overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
               {/* 状态条 */}
-              <div className={`px-5 py-3 flex items-center justify-between ${
-                searchedOrder.status === "completed" 
-                  ? "bg-green-500/10 border-b border-green-500/20" 
-                  : "bg-blue-500/10 border-b border-blue-500/20"
-              }`}>
-                <span className={`inline-flex items-center gap-2 text-sm font-semibold ${
-                  searchedOrder.status === "completed" 
-                    ? "text-green-600 dark:text-green-400" 
-                    : "text-blue-600 dark:text-blue-400"
-                }`}>
-                  {searchedOrder.status === "completed" ? (
-                    <>
-                      <CheckCircle className="w-4 h-4" />
-                      已完成
-                    </>
-                  ) : (
-                    <>
-                      <span className="relative flex h-2 w-2">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500" />
-                      </span>
-                      待结单
-                    </>
-                  )}
+              <div className="bg-blue-500/10 border-b border-blue-500/20 px-5 py-3 flex items-center justify-between">
+                <span className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 dark:text-blue-400">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500" />
+                  </span>
+                  待结单
                 </span>
                 <span className="font-mono text-sm text-muted-foreground">
                   {searchedOrder.order_no}
@@ -195,76 +201,42 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
                 {/* 金额 - 突出显示 */}
                 <div className="text-center py-3">
                   <p className="text-sm text-muted-foreground mb-1">订单金额</p>
-                  <p className="text-2xl font-bold text-foreground">{searchedOrder.amount}</p>
-                  <p className="text-sm text-muted-foreground mt-1">保底：{searchedOrder.guarantee ?? "—"}</p>
+                  <p className="text-3xl font-bold text-foreground">¥{searchedOrder.amount}</p>
+                  {searchedOrder.guarantee && (
+                    <p className="text-sm text-emerald-600 font-medium mt-1">保底：¥{searchedOrder.guarantee}</p>
+                  )}
                 </div>
 
                 {/* 详细信息网格 */}
                 <div className="grid grid-cols-2 gap-3">
-                  <InfoItem 
-                    icon={<Gamepad2 className="w-4 h-4" />}
-                    label="类型"
-                    value={searchedOrder.type}
-                  />
-                  <InfoItem 
-                    icon={<Calendar className="w-4 h-4" />}
-                    label="日期"
-                    value={searchedOrder.date}
-                  />
-                  <InfoItem 
-                    icon={<User className="w-4 h-4" />}
-                    label="老板"
-                    value={searchedOrder.boss}
-                  />
-                  <InfoItem 
-                    icon={<User className="w-4 h-4" />}
-                    label="陪玩"
-                    value={searchedOrder.players.join("、")}
-                  />
-                </div>
-
-                {/* 分账信息 */}
-                <div className="pt-4 border-t border-border">
-                  <div className="flex items-center gap-2 mb-3">
-                    <DollarSign className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm font-medium text-muted-foreground">分账明细</span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {searchedOrder.players.map((player: string, i: number) => (
-                      <span key={i} className="inline-flex items-center gap-1">
-                        <span className="font-medium">{player}</span>
-                        <span className="text-muted-foreground">¥{searchedOrder.split_amount[i]}</span>
-                      </span>
-                    ))}
-                  </div>
+                  <InfoItem icon={<Gamepad2 className="w-4 h-4" />} label="类型" value={searchedOrder.type} />
+                  <InfoItem icon={<Calendar className="w-4 h-4" />} label="日期" value={searchedOrder.date} />
+                  <InfoItem icon={<User className="w-4 h-4" />} label="老板" value={searchedOrder.boss} />
+                  <InfoItem icon={<User className="w-4 h-4" />} label="陪玩" value={searchedOrder.players.join("、")} />
                 </div>
 
                 {/* 操作按钮 */}
-                {searchedOrder.status !== "completed" ? (
+                <div className="pt-4 mt-2 border-t border-border">
                   <Button 
                     onClick={handleComplete} 
-                    className="w-full h-14 text-base font-semibold rounded-xl mt-4 bg-green-500 hover:bg-green-600 text-white shadow-lg shadow-green-500/25"
-                    disabled={isCompleting}
+                    className="w-full h-14 text-base font-semibold rounded-xl bg-green-500 hover:bg-green-600 text-white shadow-lg shadow-green-500/25"
+                    disabled={isCompleting || completionCode.length !== 4}
                   >
                     <CheckCircle className="w-5 h-5 mr-2" />
-                    {isCompleting ? "处理中..." : "标记结单"}
+                    {isCompleting ? "处理中..." : "确认结单"}
                   </Button>
-                ) : (
-                  <div className="text-center text-sm text-muted-foreground pt-2">
-                    已于 {getCompletedAtLabel(searchedOrder.completed_at)} 完成
-                  </div>
-                )}
+                </div>
               </div>
             </div>
           )}
 
           {/* 空状态提示 */}
-          {!orderNo.trim() && !searchedOrder && (
+          {completionCode.length !== 4 && !searchedOrder && (
             <div className="text-center py-8">
               <div className="w-16 h-16 mx-auto rounded-full bg-muted flex items-center justify-center mb-4">
                 <Package className="w-8 h-8 text-muted-foreground" />
               </div>
-              <p className="text-muted-foreground">输入单号开始查询</p>
+              <p className="text-muted-foreground">输入4位验证码查找订单</p>
             </div>
           )}
         </div>
@@ -273,16 +245,7 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
   )
 }
 
-// 信息项组件
-function InfoItem({ 
-  icon, 
-  label, 
-  value 
-}: { 
-  icon: React.ReactNode
-  label: string
-  value: string 
-}) {
+function InfoItem({ icon, label, value }: { icon: React.ReactNode, label: string, value: string }) {
   return (
     <div className="flex items-start gap-3 p-3 bg-muted/50 rounded-xl">
       <div className="mt-0.5 text-muted-foreground">{icon}</div>

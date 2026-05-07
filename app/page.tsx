@@ -8,10 +8,10 @@ import { DispatchPanel } from "@/components/dispatch-panel"
 import { CompletePanel } from "@/components/complete-panel"
 import { AdminPanel } from "@/components/admin-panel"
 import { InternalOrderPanel } from "@/components/internal-order-panel"
-import { DailyOrdersPanel } from "@/components/daily-orders-panel"
 import { PlayerSettlementPanel } from "@/components/player-settlement-panel"
+import { BillsPanel } from "@/components/bills-panel"
 
-type Panel = "home" | "dispatch-auth" | "dispatch" | "internal" | "complete" | "admin" | "admin-auth" | "daily-orders" | "player-settlement"
+type Panel = "home" | "dispatch-auth" | "dispatch" | "internal" | "complete" | "admin" | "admin-auth" | "player-settlement"
 
 export default function Home() {
   const [currentPanel, setCurrentPanel] = useState<Panel>("home")
@@ -85,10 +85,6 @@ export default function Home() {
     return <InternalOrderPanel onBack={() => setCurrentPanel("home")} />
   }
 
-  if (currentPanel === "daily-orders") {
-    return <DailyOrdersPanel onBack={() => setCurrentPanel("home")} />
-  }
-
   if (currentPanel === "player-settlement") {
     return <PlayerSettlementPanel onBack={() => setCurrentPanel("home")} />
   }
@@ -146,21 +142,7 @@ export default function Home() {
             </div>
           </button>
 
-          {/* 当日单子查询 */}
-          <button
-            onClick={() => setCurrentPanel("daily-orders")}
-            className="w-full flex items-center gap-4 p-5 bg-card rounded-xl border border-border shadow-sm hover:shadow-md hover:border-primary/30 transition-all active:scale-[0.98]"
-          >
-            <div className="w-14 h-14 rounded-xl bg-sky-500/10 flex items-center justify-center">
-              <ClipboardList className="w-7 h-7 text-sky-500" />
-            </div>
-            <div className="text-left">
-              <h2 className="text-lg font-semibold text-foreground">当日单子</h2>
-              <p className="text-sm text-muted-foreground">查看今天已结单订单</p>
-            </div>
-          </button>
-
-          {/* 结算周期查询 */}
+          {/* 打手查询 */}
           <button
             onClick={() => setCurrentPanel("player-settlement")}
             className="w-full flex items-center gap-4 p-5 bg-card rounded-xl border border-border shadow-sm hover:shadow-md hover:border-primary/30 transition-all active:scale-[0.98]"
@@ -169,8 +151,8 @@ export default function Home() {
               <WalletCards className="w-7 h-7 text-emerald-500" />
             </div>
             <div className="text-left">
-              <h2 className="text-lg font-semibold text-foreground">结算查询</h2>
-              <p className="text-sm text-muted-foreground">打手查看当前结算明细</p>
+              <h2 className="text-lg font-semibold text-foreground">打手查询</h2>
+              <p className="text-sm text-muted-foreground">查看当日已结单及本周期结算明细</p>
             </div>
           </button>
 

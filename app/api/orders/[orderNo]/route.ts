@@ -33,8 +33,23 @@ export async function PATCH(request: Request, context: RouteContext) {
       action?: "complete"
       completedBy?: string
       status?: OrderStatus
+      completionCode?: string
     }
     const shouldComplete = payload.action === "complete" || payload.status === "completed"
+
+    if (shouldComplete && payload.completionCode) {
+      if (payload.completionCode === "0000") {
+        return NextResponse.json({ error: "禁止使用初始结单码" }, { status: 400 })
+      }
+      
+      const existingOrder = await prisma.order.findUnique({ where: { orderNo } })
+      if (!existingOrder) {
+        return NextResponse.json({ error: "Order not found" }, { status: 404 })
+      }
+      if (existingOrder.completionCode !== payload.completionCode) {
+        return NextResponse.json({ error: "结单码错误" }, { status: 400 })
+      }
+    }
 
     const completedAt = shouldComplete ? new Date() : null
     const completedDate = completedAt ? parseDateOnly(getItalyBillingDateFromDate(completedAt)) : null
@@ -51,6 +66,21 @@ export async function PATCH(request: Request, context: RouteContext) {
             status: payload.status,
           },
     })
+
+    if (shouldComplete && payload.completionCode) {
+      const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || request.headers.get("x-real-ip") || "Unknown IP"
+      await prisma.orderAudit.create({
+        data: {
+          orderId: order.id,
+          actor: payload.completedBy?.trim() || "未知",
+          changes: {
+            action: "complete_order",
+            ip,
+            completionCode: payload.completionCode,
+          },
+        },
+      })
+    }
 
     return NextResponse.json(toOrderDTO(order))
   } catch (error) {

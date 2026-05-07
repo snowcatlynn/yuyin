@@ -27,6 +27,7 @@ export interface Order {
   completed_at?: string
   completed_by?: string
   notes?: string
+  completion_code: string
 }
 
 export interface DailyBill {

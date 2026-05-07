@@ -76,6 +76,7 @@ export async function POST(request: Request) {
     }
 
     const billingDate = getItalyBillingDateFromDate(new Date())
+    const completionCode = Math.floor(1000 + Math.random() * 9000).toString()
     const order = await prisma.$transaction(async (tx) => {
       const createdOrder = await tx.order.create({
         data: {
@@ -90,6 +91,7 @@ export async function POST(request: Request) {
           splitAmount: body.split_amount,
           notes: body.notes,
           status: "pending",
+          completionCode,
         },
       })
 

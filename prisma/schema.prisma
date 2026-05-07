@@ -23,6 +23,7 @@ model Order {
   completedAt DateTime? @map("completed_at") @db.Timestamptz(6)
   completedBy String?   @map("completed_by")
   notes       String?
+  completionCode String @default("0000") @map("completion_code")
   settlementId String?   @map("settlement_id") @db.Uuid
   settledAt   DateTime? @map("settled_at") @db.Timestamptz(6)
   settledBy   String?   @map("settled_by")

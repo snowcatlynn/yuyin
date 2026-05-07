@@ -1,21 +1,24 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
-import { ArrowLeft, Wallet, Users } from "lucide-react"
+import { useEffect, useRef, useState, useMemo } from "react"
+import { ArrowLeft, Wallet, Users, CalendarDays, ListOrdered } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { formatDateInAppTimeZone, formatDateTimeInAppTimeZone } from "@/lib/datetime"
+import { formatDateInAppTimeZone, formatDateTimeInAppTimeZone, formatDateKeyInAppTimeZone } from "@/lib/datetime"
 import { getPlayerSettlementSummary, searchPlayers, type PlayerSettlementSummary } from "@/lib/store"
 
 interface PlayerSettlementPanelProps {
   onBack: () => void
 }
 
+type TabType = "today" | "cycle"
+
 export function PlayerSettlementPanel({ onBack }: PlayerSettlementPanelProps) {
   const [playerQuery, setPlayerQuery] = useState("")
   const [playerSuggestions, setPlayerSuggestions] = useState<string[]>([])
   const [playerSettlement, setPlayerSettlement] = useState<PlayerSettlementSummary | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [activeTab, setActiveTab] = useState<TabType>("today")
   const lookupTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const handleInputChange = (value: string) => {
@@ -57,6 +60,19 @@ export function PlayerSettlementPanel({ onBack }: PlayerSettlementPanelProps) {
     }
   }, [])
 
+  const todayDateKey = useMemo(() => formatDateKeyInAppTimeZone(new Date()), [])
+
+  const todayOrders = useMemo(() => {
+    if (!playerSettlement) return []
+    return playerSettlement.orders.filter(order => order.date === todayDateKey)
+  }, [playerSettlement, todayDateKey])
+
+  const todayAmount = useMemo(() => {
+    return todayOrders.reduce((sum, order) => sum + Number(order.split_amount), 0)
+  }, [todayOrders])
+
+  const displayedOrders = activeTab === "today" ? todayOrders : (playerSettlement?.orders || [])
+
   return (
     <div className="min-h-dvh flex flex-col bg-gradient-to-b from-muted/50 to-background">
       <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-xl border-b border-border px-4 py-3 flex items-center gap-3">
@@ -67,12 +83,12 @@ export function PlayerSettlementPanel({ onBack }: PlayerSettlementPanelProps) {
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div>
-          <h1 className="text-lg font-semibold">结算周期查询</h1>
-          <p className="text-xs text-muted-foreground">仅查看当前周期已结单明细</p>
+          <h1 className="text-lg font-semibold">打手查询</h1>
+          <p className="text-xs text-muted-foreground">查看当日已结单及本周期结算明细</p>
         </div>
       </header>
 
-      <div className="flex-1 flex flex-col items-center p-6">
+      <div className="flex-1 flex flex-col items-center p-4 sm:p-6">
         <div className="w-full max-w-md space-y-6">
           <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
             <Label className="text-muted-foreground">打手名称</Label>
@@ -104,53 +120,73 @@ export function PlayerSettlementPanel({ onBack }: PlayerSettlementPanelProps) {
                 </div>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">仅展示，不支持修改</p>
           </div>
 
           {isLoading && (
-            <div className="text-sm text-muted-foreground">正在加载结算明细...</div>
+            <div className="text-sm text-center text-muted-foreground py-8">正在加载数据...</div>
           )}
 
           {!isLoading && playerSettlement && (
-            <div className="space-y-4">
-              <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
-                <div className="flex items-center gap-2 text-muted-foreground text-sm">
-                  <Wallet className="w-4 h-4" />
-                  本周期汇总
+            <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 space-y-1">
+                  <div className="flex items-center gap-1.5 text-emerald-600/80 text-xs font-medium mb-2">
+                    <CalendarDays className="w-4 h-4" />
+                    今日 ({todayDateKey})
+                  </div>
+                  <div className="text-2xl font-bold text-emerald-600">¥{todayAmount}</div>
+                  <div className="text-xs text-emerald-600/70">{todayOrders.length} 单已完成</div>
                 </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">总额</span>
-                  <span className="font-medium">¥{playerSettlement.total_amount}</span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">实际收入 (97%)</span>
-                  <span className="font-medium text-emerald-600">¥{playerSettlement.actual_income}</span>
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {playerSettlement.cycle_start
-                    ? `周期开始: ${formatDateTimeInAppTimeZone(playerSettlement.cycle_start)}`
-                    : "周期开始: 初始"}
+
+                <div className="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-4 space-y-1">
+                  <div className="flex items-center gap-1.5 text-blue-600/80 text-xs font-medium mb-2">
+                    <Wallet className="w-4 h-4" />
+                    本周期 (未结算)
+                  </div>
+                  <div className="text-2xl font-bold text-blue-600">¥{playerSettlement.total_amount}</div>
+                  <div className="text-xs text-blue-600/70">实际收入 ¥{playerSettlement.actual_income}</div>
                 </div>
               </div>
 
-              {playerSettlement.orders.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-border p-6 text-center text-muted-foreground">
-                  <Users className="w-8 h-8 mx-auto mb-2" />
-                  当前周期暂无已完成订单
+              <div className="rounded-xl bg-muted/50 p-1 flex">
+                <button
+                  onClick={() => setActiveTab("today")}
+                  className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors ${
+                    activeTab === "today" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  今日结单 ({todayOrders.length})
+                </button>
+                <button
+                  onClick={() => setActiveTab("cycle")}
+                  className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors ${
+                    activeTab === "cycle" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  本周期明细 ({playerSettlement.orders.length})
+                </button>
+              </div>
+
+              {displayedOrders.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-border p-8 text-center text-muted-foreground">
+                  <ListOrdered className="w-8 h-8 mx-auto mb-3 opacity-50" />
+                  {activeTab === "today" ? "今日暂无已完成订单" : "当前周期暂无已完成订单"}
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {playerSettlement.orders.map((order) => (
-                    <div key={order.order_no} className="rounded-2xl border border-border bg-card p-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <div className="text-sm font-semibold">{order.order_no}</div>
-                          <div className="text-xs text-muted-foreground">{order.type} · {order.boss}</div>
+                  {displayedOrders.map((order) => (
+                    <div key={order.order_no} className="rounded-xl border border-border bg-card p-3.5 shadow-sm">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold truncate">{order.order_no}</div>
+                          <div className="text-xs text-muted-foreground mt-1 truncate">
+                            {order.type} · {order.boss}
+                          </div>
                         </div>
-                        <div className="text-right">
-                          <div className="text-sm font-semibold">¥{order.split_amount}</div>
-                          <div className="text-xs text-muted-foreground">
-                            完成: {order.completed_at ? formatDateInAppTimeZone(order.completed_at) : "-"}
+                        <div className="text-right flex-shrink-0">
+                          <div className="text-sm font-bold text-primary">¥{order.split_amount}</div>
+                          <div className="text-[10px] text-muted-foreground mt-1">
+                            {order.completed_at ? formatDateTimeInAppTimeZone(order.completed_at).split(" ")[1] : "-"}
                           </div>
                         </div>
                       </div>
@@ -165,4 +201,3 @@ export function PlayerSettlementPanel({ onBack }: PlayerSettlementPanelProps) {
     </div>
   )
 }
-

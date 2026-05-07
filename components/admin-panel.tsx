@@ -19,6 +19,7 @@ import {
 import { getItalyBillingDateFromDate } from "@/lib/billing"
 import { formatDateInAppTimeZone, formatDateTimeInAppTimeZone } from "@/lib/datetime"
 import * as XLSX from "xlsx"
+import { BillsPanel } from "@/components/bills-panel"
 
 interface AdminPanelProps {
   onBack: () => void
@@ -29,6 +30,7 @@ type StatsRange = "since_last" | "1" | "3" | "7"
 type SettlementInputMode = "order_no" | "order_id"
 
 export function AdminPanel({ onBack }: AdminPanelProps) {
+  const [showBills, setShowBills] = useState(false)
   const [orders, setOrders] = useState<Order[]>([])
   const [filter, setFilter] = useState<FilterType>("all")
   const [search, setSearch] = useState("")
@@ -338,11 +340,13 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
     const playerSummary = Array.from(playerSummaryMap.entries()).map(([name, data]) => ({
       打手: name,
       接单数: data.count,
-      总收入: data.total
+      总收入: data.total,
+      实际收入: Number((data.total * 0.97).toFixed(2))
     })).sort((a, b) => b.总收入 - a.总收入)
 
     const totalAmount = sourceOrders.reduce((sum, o) => sum + Number(o.amount), 0)
     const totalPlayerIncome = playerSummary.reduce((sum, p) => sum + p.总收入, 0)
+    const totalActualIncome = playerSummary.reduce((sum, p) => sum + p.实际收入, 0)
 
     return {
       orderDetails,
@@ -352,12 +356,13 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
         orderCount: sourceOrders.length,
         totalAmount,
         totalPlayerIncome,
+        totalActualIncome,
         platformIncome: totalAmount - totalPlayerIncome
       }
     }
   }
 
-  const exportOrdersToExcel = (sourceOrders: Order[], fileName: string) => {
+  const exportOrdersToExcel = (sourceOrders: Order[], customFileName?: string) => {
     if (sourceOrders.length === 0) {
       alert("没有可导出的订单")
       return
@@ -392,16 +397,26 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
 
     const summaryWithTotal = [
       ...data.playerSummary,
-      { 打手: "---", 接单数: "---", 总收入: "---" } as unknown as typeof data.playerSummary[0],
-      { 打手: "合计", 接单数: data.playerSummary.reduce((s, p) => s + p.接单数, 0), 总收入: data.stats.totalPlayerIncome }
+      { 打手: "---", 接单数: "---", 总收入: "---", 实际收入: "---" } as unknown as typeof data.playerSummary[0],
+      { 打手: "合计", 接单数: data.playerSummary.reduce((s, p) => s + p.接单数, 0), 总收入: data.stats.totalPlayerIncome, 实际收入: data.stats.totalActualIncome }
     ]
     const ws3 = XLSX.utils.json_to_sheet(summaryWithTotal)
     ws3["!cols"] = [
       { wch: 12 },
       { wch: 10 },
       { wch: 12 },
+      { wch: 12 },
     ]
     XLSX.utils.book_append_sheet(wb, ws3, "打手汇总")
+
+    let fileName = customFileName
+    if (!fileName) {
+      const d = exportDate || new Date().toISOString().slice(0, 10)
+      const yy = d.slice(2, 4)
+      const mm = d.slice(5, 7)
+      const dd = d.slice(8, 10)
+      fileName = `清算账单_${yy}${mm}${dd}.xlsx`
+    }
 
     XLSX.writeFile(wb, fileName)
   }
@@ -411,7 +426,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
    }, [exportOrders])
 
   const handleExport = () => {
-    exportOrdersToExcel(exportOrders, `账单_${exportDate}.xlsx`)
+    exportOrdersToExcel(exportOrders)
      setShowExportModal(false)
    }
 
@@ -449,6 +464,10 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
     )
   }
 
+  if (showBills) {
+    return <BillsPanel onBack={() => setShowBills(false)} />
+  }
+
   return (
     <div className="min-h-dvh flex flex-col bg-muted/30">
       {/* Header */}
@@ -459,13 +478,21 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
           </button>
           <h1 className="text-lg font-semibold">管理</h1>
         </div>
-        <button
-          onClick={() => setShowExportModal(true)}
-          className="flex items-center gap-2 px-3 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
-        >
-          <FileSpreadsheet className="w-4 h-4" />
-          导出账单
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowBills(true)}
+            className="flex items-center gap-2 px-3 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:bg-secondary/80 transition-colors"
+          >
+            账单记录
+          </button>
+          <button
+            onClick={() => setShowExportModal(true)}
+            className="flex items-center gap-2 px-3 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            手动导出
+          </button>
+        </div>
       </header>
 
       {/* Stats */}
@@ -517,85 +544,6 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
         </div>
       </div>
 
-      {/* Daily Bills */}
-      <div className="px-4 pb-4">
-        <div className="bg-card rounded-2xl border border-border p-4 space-y-4 shadow-sm">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold">每日账单</h2>
-              <p className="text-sm text-muted-foreground">按意大利结算日自动汇总已完成订单</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground whitespace-nowrap">共 {dailyBills.length} 天</span>
-              <button
-                onClick={() => setShowSettlementModal(true)}
-                className="px-3 py-2 rounded-lg border border-border text-sm font-medium hover:bg-muted transition-colors"
-              >
-                统一清算
-              </button>
-              <button
-                onClick={handleSettleDailyBills}
-                disabled={isSettlingDailyBills}
-                className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isSettlingDailyBills ? "结算中..." : "结算未入账"}
-              </button>
-            </div>
-          </div>
-
-          {isLoadingDailyBills ? (
-            <div className="text-sm text-muted-foreground">正在加载每日账单...</div>
-          ) : dailyBills.length === 0 ? (
-            <div className="text-sm text-muted-foreground">暂无已完成订单</div>
-          ) : (
-            <div className="space-y-3">
-              {dailyBills.map((bill) => {
-                const addedAt = bill.added_at
-                const isAdded = Boolean(addedAt)
-
-                return (
-                  <div key={bill.date} className="rounded-xl border border-border p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium text-foreground">{formatDate(bill.date)}</span>
-                        {isAdded && (
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600">
-                            已加入账单
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {bill.order_count} 单 · 总金额 ¥{bill.total_amount} · 打手收入 ¥{bill.total_player_income} · 平台收入 ¥{bill.platform_income}
-                      </div>
-                      {isAdded && addedAt && (
-                        <div className="text-xs text-muted-foreground">加入时间: {formatDateTimeInAppTimeZone(addedAt)}</div>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        onClick={() => {
-                          setExportDate(bill.date)
-                          setShowExportModal(true)
-                        }}
-                        className="px-3 py-2 rounded-lg bg-muted text-foreground text-sm font-medium hover:bg-muted/80 transition-colors"
-                      >
-                        导出
-                      </button>
-                      <button
-                        onClick={() => markDailyBillAdded(bill.date)}
-                        disabled={isAdded}
-                        className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {isAdded ? "已加入" : "加入账单"}
-                      </button>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      </div>
 
 
       {/* Search & Filter */}

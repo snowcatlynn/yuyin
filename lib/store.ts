@@ -228,12 +228,26 @@ export async function addInternalOrder(order: CreateInternalOrderInput): Promise
   }
 }
 
-export async function completeOrder(orderNo: string, completedBy: string): Promise<Order | null> {
+export async function getOrderByCode(code: string): Promise<Order | null> {
+  try {
+    const res = await fetch(`/api/orders/by-code/${code}`)
+    if (res.status === 429) {
+      throw new Error("请求过于频繁，请3分钟后再试")
+    }
+    if (!res.ok) return null
+    return res.json()
+  } catch (err) {
+    console.error(err)
+    throw err
+  }
+}
+
+export async function completeOrder(orderNo: string, playerName: string, completionCode: string): Promise<Order | null> {
   try {
     const response = await fetch(`/api/orders/${orderNo}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "complete", completedBy }),
+      body: JSON.stringify({ action: "complete", completedBy: playerName, completionCode }),
     })
 
     if (!response.ok) return null
