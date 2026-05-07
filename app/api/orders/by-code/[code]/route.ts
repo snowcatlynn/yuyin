@@ -4,6 +4,8 @@ import { toOrderDTO } from "@/lib/server/order-mapper"
 import { getRequestIP } from "@/lib/server/request-meta"
 import { checkRateLimit } from "@/lib/server/rate-limit"
 
+export const dynamic = 'force-dynamic'
+
 interface RouteContext {
   params: Promise<{ code: string }>
 }

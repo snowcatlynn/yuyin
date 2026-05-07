@@ -230,7 +230,7 @@ export async function addInternalOrder(order: CreateInternalOrderInput): Promise
 
 export async function getOrderByCode(code: string): Promise<Order | null> {
   try {
-    const res = await fetch(`/api/orders/by-code/${code}`)
+    const res = await fetch(`/api/orders/by-code/${code}`, { cache: "no-store" })
     if (res.status === 429) {
       throw new Error("请求过于频繁，请3分钟后再试")
     }
