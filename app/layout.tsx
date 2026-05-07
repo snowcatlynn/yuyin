@@ -3,9 +3,8 @@ import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: '订单管理系统',
+  title: '瑜音订单管理系统',
   description: '派单/结单/管理',
-  generator: 'v0.app',
   icons: {
     icon: [
       {
