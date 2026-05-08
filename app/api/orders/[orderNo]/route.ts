@@ -41,12 +41,12 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     if (shouldComplete && payload.completionCode) {
       if (payload.completionCode === "0000") {
-        return NextResponse.json({ error: "禁止使用初始结单码" }, { status: 400 })
+        return NextResponse.json({ error: "结单码错误" }, { status: 400 })
       }
-      
+
       const existingOrder = await prisma.order.findUnique({ where: { orderNo } })
       if (!existingOrder) {
-        return NextResponse.json({ error: "Order not found" }, { status: 404 })
+        return NextResponse.json({ error: " 订单不存在" }, { status: 404 })
       }
       if (existingOrder.completionCode !== payload.completionCode) {
         return NextResponse.json({ error: "结单码错误" }, { status: 400 })
@@ -59,14 +59,14 @@ export async function PATCH(request: Request, context: RouteContext) {
       where: { orderNo },
       data: shouldComplete
         ? {
-            status: "completed",
-            completedAt,
-            completedBy: payload.completedBy?.trim() || "未知",
-            date: completedDate ?? undefined,
-          }
+          status: "completed",
+          completedAt,
+          completedBy: payload.completedBy?.trim() || "未知",
+          date: completedDate ?? undefined,
+        }
         : {
-            status: payload.status,
-          },
+          status: payload.status,
+        },
     })
 
     if (shouldComplete && payload.completionCode) {
