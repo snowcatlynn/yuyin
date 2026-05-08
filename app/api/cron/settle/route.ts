@@ -6,21 +6,33 @@ export const dynamic = 'force-dynamic'
 const ADMIN_NAME = "System Cron"
 
 type SettlementClient = {
-  create: (args: { data: {
-    createdBy: string
-    startCompletedAt: Date
-    endCompletedAt: Date
-    orderCount: number
-    totalAmount: number
-    totalPlayerIncome: number
-    platformIncome: number
-  } }) => Promise<{ id: string }>
+  create: (args: {
+    data: {
+      createdBy: string
+      startCompletedAt: Date
+      endCompletedAt: Date
+      orderCount: number
+      totalAmount: number
+      totalPlayerIncome: number
+      platformIncome: number
+    }
+  }) => Promise<{ id: string }>
 }
 
 export async function GET(request: Request) {
   const authHeader = request.headers.get("authorization")
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  const userAgent = request.headers.get("user-agent")
+
+  // 如果配置了 CRON_SECRET，强制验证
+  if (process.env.CRON_SECRET) {
+    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+  } else {
+    // 否则退化为只验证 User-Agent (Vercel Cron 会携带特定的 UA)
+    if (userAgent !== "vercel-cron/1.0") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
   }
 
   const settlementClient = (prisma as unknown as { settlement?: SettlementClient }).settlement
