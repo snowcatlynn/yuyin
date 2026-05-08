@@ -6,6 +6,8 @@ import {
   verifyAdminSessionToken,
 } from "@/lib/server/admin-auth"
 
+export const dynamic = 'force-dynamic'
+
 const EDITABLE_FIELDS = [
   "date",
   "type",

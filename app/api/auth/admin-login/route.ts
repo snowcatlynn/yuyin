@@ -8,6 +8,8 @@ import {
 import { checkRateLimit } from "@/lib/server/rate-limit"
 import { getRequestIP } from "@/lib/server/request-meta"
 
+export const dynamic = 'force-dynamic'
+
 const LOGIN_LIMIT = 5
 const LOGIN_WINDOW_MS = 10 * 60 * 1000
 

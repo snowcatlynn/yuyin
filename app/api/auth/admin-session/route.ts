@@ -6,6 +6,8 @@ import {
 } from "@/lib/server/admin-auth"
 import { getRequestIP } from "@/lib/server/request-meta"
 
+export const dynamic = 'force-dynamic'
+
 export async function GET(request: Request) {
   const ip = getRequestIP(request)
   const token = request.headers.get("cookie")

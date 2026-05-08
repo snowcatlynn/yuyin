@@ -6,6 +6,8 @@ import {
   verifyAdminSessionToken,
 } from "@/lib/server/admin-auth"
 
+export const dynamic = 'force-dynamic'
+
 function extractToken(cookieHeader: string | null, cookieName: string) {
   return cookieHeader
     ?.split(";")

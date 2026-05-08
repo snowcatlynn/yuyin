@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { randomInt } from "crypto"
 
+export const dynamic = 'force-dynamic'
+
 const LOWER = "abcdefghijklmnopqrstuvwxyz"
 const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 const DIGITS = "0123456789"

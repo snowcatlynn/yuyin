@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { toOrderTypeDTO } from "@/lib/server/order-type-mapper"
 
+export const dynamic = 'force-dynamic'
+
 export async function GET() {
   try {
     const orderTypes = await prisma.orderType.findMany({

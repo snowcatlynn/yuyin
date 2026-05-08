@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma"
 import { checkRateLimit } from "@/lib/server/rate-limit"
 import { getRequestIP } from "@/lib/server/request-meta"
 
+export const dynamic = 'force-dynamic'
+
 const BOSSES_LIMIT = 20
 const BOSSES_WINDOW_MS = 60 * 1000
 

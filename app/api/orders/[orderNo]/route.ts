@@ -4,6 +4,8 @@ import { parseDateOnly, toOrderDTO } from "@/lib/server/order-mapper"
 import type { OrderStatus } from "@/lib/order-types"
 import { getItalyBillingDateFromDate } from "@/lib/billing"
 
+export const dynamic = 'force-dynamic'
+
 interface RouteContext {
   params: Promise<{ orderNo: string }>
 }

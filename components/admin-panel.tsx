@@ -237,7 +237,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
       pending: statsOrders.filter(o => o.status === "pending").length,
       completed: statsOrders.filter(o => o.status === "completed").length,
       todayAmount: statsOrders
-        .filter(o => o.date === todayBillingDate)
+        .filter(o => o.date === todayBillingDate && o.status !== "cancelled")
         .reduce((sum, o) => sum + Number(o.amount), 0),
     }
   }, [statsOrders, todayBillingDate])

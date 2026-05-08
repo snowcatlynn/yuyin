@@ -7,6 +7,8 @@ import {
   verifyAdminSessionToken,
 } from "@/lib/server/admin-auth"
 
+export const dynamic = 'force-dynamic'
+
 const ADMIN_NAME = process.env.ADMIN_NAME || "admin"
 
 type StoredDailyBill = {

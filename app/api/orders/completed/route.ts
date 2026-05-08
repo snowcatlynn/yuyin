@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma"
 import { toOrderDTO } from "@/lib/server/order-mapper"
 import { getItalyBillingWindow } from "@/lib/billing"
 
+export const dynamic = 'force-dynamic'
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url)

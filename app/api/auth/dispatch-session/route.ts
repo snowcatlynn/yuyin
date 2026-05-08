@@ -5,7 +5,9 @@ import {
   getDispatchSessionCookieOptions,
   hashDispatchSessionToken,
 } from "@/lib/server/dispatch-auth"
+
 import { getRequestIP } from "@/lib/server/request-meta"
+const dynamic = 'force-dynamic'
 
 export async function GET(request: Request) {
   const ip = getRequestIP(request)

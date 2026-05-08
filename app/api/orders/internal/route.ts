@@ -6,6 +6,8 @@ import type { CreateInternalOrderInput } from "@/lib/order-types"
 import { checkRateLimit } from "@/lib/server/rate-limit"
 import { getRequestIP } from "@/lib/server/request-meta"
 
+export const dynamic = 'force-dynamic'
+
 const INTERNAL_CREATE_LIMIT = 20
 const INTERNAL_CREATE_WINDOW_MS = 10 * 60 * 1000
 
