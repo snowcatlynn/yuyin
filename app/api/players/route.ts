@@ -9,14 +9,17 @@ export async function GET(request: Request) {
     const query = searchParams.get("q")?.trim() ?? ""
 
     const players = await prisma.player.findMany({
-      where: query
-        ? {
-            name: {
-              contains: query,
-              mode: "insensitive",
-            },
-          }
-        : undefined,
+      where: {
+        isActive: true,
+        ...(query
+          ? {
+              name: {
+                contains: query,
+                mode: "insensitive",
+              },
+            }
+          : {}),
+      },
       select: { name: true },
       orderBy: { name: "asc" },
       take: query ? 10 : undefined,

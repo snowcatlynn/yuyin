@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE "players" ADD COLUMN     "is_active" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN     "margin_owed" DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+ADD COLUMN     "margin_paid" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN     "rating" INTEGER NOT NULL DEFAULT 3,
+ADD COLUMN     "status" INTEGER;

@@ -1,4 +1,4 @@
-import type { CreateInternalOrderInput, CreateOrderInput, DailyBill, Order, OrderStatus, OrderType, Settlement } from "@/lib/order-types"
+import type { CreateInternalOrderInput, CreateOrderInput, DailyBill, Order, OrderStatus, OrderType, Settlement, Player } from "@/lib/order-types"
 
 const nowIso = new Date().toISOString()
 
@@ -196,36 +196,32 @@ export async function getOrderByNo(orderNo: string): Promise<Order | null> {
   }
 }
 
-export async function addOrder(order: CreateOrderInput): Promise<Order | null> {
-  try {
-    const response = await fetch("/api/orders", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(order),
-    })
+export async function addOrder(order: CreateOrderInput): Promise<Order> {
+  const response = await fetch("/api/orders", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(order),
+  })
 
-    if (!response.ok) return null
-    return (await response.json()) as Order
-  } catch (error) {
-    console.error("Failed to create order:", error)
-    return null
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.error || "派单失败，请稍后重试")
   }
+  return data as Order
 }
 
-export async function addInternalOrder(order: CreateInternalOrderInput): Promise<Order | null> {
-  try {
-    const response = await fetch("/api/orders/internal", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(order),
-    })
+export async function addInternalOrder(order: CreateInternalOrderInput): Promise<Order> {
+  const response = await fetch("/api/orders/internal", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(order),
+  })
 
-    if (!response.ok) return null
-    return (await response.json()) as Order
-  } catch (error) {
-    console.error("Failed to create internal order:", error)
-    return null
+  const data = await response.json()
+  if (!response.ok) {
+    throw new Error(data.error || "内部下单失败，请稍后重试")
   }
+  return data as Order
 }
 
 export async function getOrderByCode(code: string): Promise<Order | null> {
@@ -526,4 +522,51 @@ export async function getPlayerSettlementSummary(name: string): Promise<PlayerSe
   }
 }
 
-export type { DailyBill, Order, OrderType, Settlement }
+export async function getPlayersAdmin(): Promise<Player[]> {
+  try {
+    const response = await fetch("/api/players/admin", { cache: "no-store" })
+    if (!response.ok) return []
+
+    return (await response.json()) as Player[]
+  } catch (error) {
+    console.error("Failed to fetch players for admin:", error)
+    return []
+  }
+}
+
+export async function addPlayerAdmin(name: string): Promise<Player | null> {
+  try {
+    const response = await fetch("/api/players/admin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    })
+
+    if (!response.ok) return null
+    return (await response.json()) as Player
+  } catch (error) {
+    console.error("Failed to create player:", error)
+    return null
+  }
+}
+
+export async function updatePlayerAdmin(
+  id: string,
+  updates: Partial<Omit<Player, "id" | "created_at">>
+): Promise<Player | null> {
+  try {
+    const response = await fetch("/api/players/admin", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, ...updates }),
+    })
+
+    if (!response.ok) return null
+    return (await response.json()) as Player
+  } catch (error) {
+    console.error("Failed to update player:", error)
+    return null
+  }
+}
+
+export type { DailyBill, Order, OrderType, Settlement, Player }

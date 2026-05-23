@@ -67,6 +67,70 @@ export async function PATCH(request: Request, context: { params: Promise<{ order
     return NextResponse.json({ error: "陪玩数量与分账数量不一致" }, { status: 400 })
   }
 
+  const finalPlayers = players || order.players
+  const finalType = payload.type || order.type
+
+  const dbPlayers = await prisma.player.findMany({
+    where: {
+      name: { in: finalPlayers },
+    },
+  })
+
+  const foundNames = dbPlayers.map((p) => p.name)
+  const missingPlayers = finalPlayers.filter((name) => !foundNames.includes(name))
+  if (missingPlayers.length > 0) {
+    return NextResponse.json(
+      { error: `打手 ${missingPlayers.join(", ")} 不存在，请先添加` },
+      { status: 400 }
+    )
+  }
+
+  if (players) {
+    const inactivePlayers = dbPlayers.filter((p) => !p.isActive)
+    if (inactivePlayers.length > 0) {
+      return NextResponse.json(
+        { error: `打手 ${inactivePlayers.map((p) => p.name).join(", ")} 处于禁用状态` },
+        { status: 400 }
+      )
+    }
+
+    const unpaidPlayers = dbPlayers.filter((p) => !p.marginPaid)
+    if (unpaidPlayers.length > 0) {
+      return NextResponse.json(
+        { error: `打手 ${unpaidPlayers.map((p) => p.name).join(", ")} 押金未缴纳，无法派单` },
+        { status: 400 }
+      )
+    }
+
+    const issuePlayers = dbPlayers.filter((p) => p.status !== null)
+    if (issuePlayers.length > 0) {
+      const getStatusText = (status: number | null) => {
+        switch (status) {
+          case 1: return "客诉"
+          case 2: return "需重考"
+          case 3: return "押金未缴纳"
+          case 4: return "其他"
+          default: return "异常"
+        }
+      }
+      const details = issuePlayers.map((p) => `${p.name} (${getStatusText(p.status)})`).join(", ")
+      return NextResponse.json(
+        { error: `打手状态异常，无法派单：${details}` },
+        { status: 400 }
+      )
+    }
+  }
+
+  if (finalType === "绝密体验单" || finalType === "绝密正常单") {
+    const hasTopSecretPlayer = dbPlayers.some((p) => p.rating === 2)
+    if (!hasTopSecretPlayer) {
+      return NextResponse.json(
+        { error: `“${finalType}”订单中必须包含至少一名绝密级别的打手` },
+        { status: 400 }
+      )
+    }
+  }
+
   const changes: Record<string, { before: unknown; after: unknown }> = {}
 
   for (const field of EDITABLE_FIELDS) {

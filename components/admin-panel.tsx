@@ -20,6 +20,7 @@ import { getItalyBillingDateFromDate } from "@/lib/billing"
 import { formatDateInAppTimeZone, formatDateTimeInAppTimeZone } from "@/lib/datetime"
 import * as XLSX from "xlsx"
 import { BillsPanel } from "@/components/bills-panel"
+import { PlayersPanel } from "@/components/players-panel"
 
 interface AdminPanelProps {
   onBack: () => void
@@ -31,6 +32,7 @@ type SettlementInputMode = "order_no" | "order_id"
 
 export function AdminPanel({ onBack }: AdminPanelProps) {
   const [showBills, setShowBills] = useState(false)
+  const [showPlayers, setShowPlayers] = useState(false)
   const [orders, setOrders] = useState<Order[]>([])
   const [filter, setFilter] = useState<FilterType>("all")
   const [search, setSearch] = useState("")
@@ -464,6 +466,10 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
     )
   }
 
+  if (showPlayers) {
+    return <PlayersPanel onBack={() => setShowPlayers(false)} />
+  }
+
   if (showBills) {
     return <BillsPanel onBack={() => setShowBills(false)} />
   }
@@ -479,6 +485,12 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
           <h1 className="text-lg font-semibold">管理</h1>
         </div>
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => setShowPlayers(true)}
+            className="flex items-center gap-2 px-3 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:bg-secondary/80 transition-colors"
+          >
+            打手控制
+          </button>
           <button
             onClick={() => setShowBills(true)}
             className="flex items-center gap-2 px-3 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:bg-secondary/80 transition-colors"

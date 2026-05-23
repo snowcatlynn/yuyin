@@ -1009,7 +1009,12 @@ export type OrderTypeScalarFieldEnum = (typeof OrderTypeScalarFieldEnum)[keyof t
 export const PlayerScalarFieldEnum = {
   id: 'id',
   name: 'name',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  marginPaid: 'marginPaid',
+  marginOwed: 'marginOwed',
+  isActive: 'isActive',
+  rating: 'rating',
+  status: 'status'
 } as const
 
 export type PlayerScalarFieldEnum = (typeof PlayerScalarFieldEnum)[keyof typeof PlayerScalarFieldEnum]

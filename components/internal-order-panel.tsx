@@ -40,6 +40,7 @@ export function InternalOrderPanel({ onBack }: InternalOrderPanelProps) {
   const [submittedOrderNo, setSubmittedOrderNo] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isLoadingTypes, setIsLoadingTypes] = useState(true)
+  const [submitError, setSubmitError] = useState("")
 
   const playerInputRefs = useRef<(HTMLInputElement | null)[]>([])
   const playerSearchTimers = useRef<Record<number, ReturnType<typeof setTimeout> | undefined>>({})
@@ -164,12 +165,13 @@ export function InternalOrderPanel({ onBack }: InternalOrderPanelProps) {
     }
 
     setIsSubmitting(true)
+    setSubmitError("")
 
     try {
       const perPerson = Math.floor(amount / validPlayers.length)
       const orderNo = await generateOrderNo()
 
-      const result = await addInternalOrder({
+      await addInternalOrder({
         order_no: orderNo,
         date: formatDateKeyInAppTimeZone(new Date()),
         type: selectedType.name,
@@ -183,10 +185,11 @@ export function InternalOrderPanel({ onBack }: InternalOrderPanelProps) {
         confirm_ack: true,
       })
 
-      if (result) {
-        setSubmittedOrderNo(orderNo)
-        setSubmitted(true)
-      }
+      setSubmittedOrderNo(orderNo)
+      setSubmitted(true)
+    } catch (err) {
+      console.error(err)
+      setSubmitError(err instanceof Error ? err.message : "下单失败，请稍后重试")
     } finally {
       setIsSubmitting(false)
     }
@@ -204,6 +207,7 @@ export function InternalOrderPanel({ onBack }: InternalOrderPanelProps) {
     setConfirmed(false)
     setSubmitted(false)
     setSubmittedOrderNo("")
+    setSubmitError("")
   }
 
   if (submitted) {
@@ -486,7 +490,12 @@ export function InternalOrderPanel({ onBack }: InternalOrderPanelProps) {
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 bg-background/80 backdrop-blur-lg border-t border-border p-4">
-        <div className="max-w-lg mx-auto">
+        <div className="max-w-lg mx-auto space-y-3">
+          {submitError && (
+            <p className="text-sm font-semibold text-rose-600 bg-rose-500/10 border border-rose-500/20 px-4 py-2.5 rounded-xl text-center">
+              {submitError}
+            </p>
+          )}
           <Button
             onClick={handleSubmit}
             className="w-full h-14 text-base font-semibold rounded-xl shadow-lg"

@@ -50,6 +50,7 @@ export function DispatchPanel({ onBack, dispatcherName, onLogout }: DispatchPane
   const [playerSettlement, setPlayerSettlement] = useState<PlayerSettlementSummary | null>(null)
   const [isLoadingPlayerSettlement, setIsLoadingPlayerSettlement] = useState(false)
   const [showCopyToast, setShowCopyToast] = useState(false)
+  const [submitError, setSubmitError] = useState("")
 
   const playerInputRefs = useRef<(HTMLInputElement | null)[]>([])
   const playerSearchTimers = useRef<Record<number, ReturnType<typeof setTimeout> | undefined>>({})
@@ -236,6 +237,7 @@ export function DispatchPanel({ onBack, dispatcherName, onLogout }: DispatchPane
     }
 
     setIsSubmitting(true)
+    setSubmitError("")
 
     try {
       const perPerson = Math.floor(amount / validPlayers.length)
@@ -253,11 +255,12 @@ export function DispatchPanel({ onBack, dispatcherName, onLogout }: DispatchPane
         notes,
       })
 
-      if (result) {
-        setSubmittedOrderNo(orderNo)
-        setSubmittedCode(result.completion_code)
-        setSubmitted(true)
-      }
+      setSubmittedOrderNo(orderNo)
+      setSubmittedCode(result.completion_code)
+      setSubmitted(true)
+    } catch (err) {
+      console.error(err)
+      setSubmitError(err instanceof Error ? err.message : "派单失败，请稍后重试")
     } finally {
       setIsSubmitting(false)
     }
@@ -273,6 +276,7 @@ export function DispatchPanel({ onBack, dispatcherName, onLogout }: DispatchPane
     setNotes("")
     setSubmitted(false)
     setSubmittedOrderNo("")
+    setSubmitError("")
   }
 
   if (submitted) {
@@ -591,7 +595,12 @@ export function DispatchPanel({ onBack, dispatcherName, onLogout }: DispatchPane
 
       {/* Bottom Actions */}
       <div className="fixed bottom-0 left-0 right-0 bg-background/80 backdrop-blur-lg border-t border-border p-4">
-        <div className="max-w-lg mx-auto">
+        <div className="max-w-lg mx-auto space-y-3">
+          {submitError && (
+            <p className="text-sm font-semibold text-rose-600 bg-rose-500/10 border border-rose-500/20 px-4 py-2.5 rounded-xl text-center">
+              {submitError}
+            </p>
+          )}
           <Button
             onClick={handleSubmit}
             className="w-full h-14 text-base font-semibold rounded-xl shadow-lg"

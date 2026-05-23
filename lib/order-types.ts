@@ -68,3 +68,14 @@ export interface Settlement {
   total_player_income: number
   platform_income: number
 }
+
+export interface Player {
+  id: string
+  name: string
+  created_at: string
+  margin_paid: boolean
+  margin_owed: number
+  is_active: boolean
+  rating: number
+  status: number | null
+}

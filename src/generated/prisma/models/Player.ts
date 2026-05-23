@@ -20,46 +20,102 @@ export type PlayerModel = runtime.Types.Result.DefaultSelection<Prisma.$PlayerPa
 
 export type AggregatePlayer = {
   _count: PlayerCountAggregateOutputType | null
+  _avg: PlayerAvgAggregateOutputType | null
+  _sum: PlayerSumAggregateOutputType | null
   _min: PlayerMinAggregateOutputType | null
   _max: PlayerMaxAggregateOutputType | null
+}
+
+export type PlayerAvgAggregateOutputType = {
+  marginOwed: runtime.Decimal | null
+  rating: number | null
+  status: number | null
+}
+
+export type PlayerSumAggregateOutputType = {
+  marginOwed: runtime.Decimal | null
+  rating: number | null
+  status: number | null
 }
 
 export type PlayerMinAggregateOutputType = {
   id: string | null
   name: string | null
   createdAt: Date | null
+  marginPaid: boolean | null
+  marginOwed: runtime.Decimal | null
+  isActive: boolean | null
+  rating: number | null
+  status: number | null
 }
 
 export type PlayerMaxAggregateOutputType = {
   id: string | null
   name: string | null
   createdAt: Date | null
+  marginPaid: boolean | null
+  marginOwed: runtime.Decimal | null
+  isActive: boolean | null
+  rating: number | null
+  status: number | null
 }
 
 export type PlayerCountAggregateOutputType = {
   id: number
   name: number
   createdAt: number
+  marginPaid: number
+  marginOwed: number
+  isActive: number
+  rating: number
+  status: number
   _all: number
 }
 
+
+export type PlayerAvgAggregateInputType = {
+  marginOwed?: true
+  rating?: true
+  status?: true
+}
+
+export type PlayerSumAggregateInputType = {
+  marginOwed?: true
+  rating?: true
+  status?: true
+}
 
 export type PlayerMinAggregateInputType = {
   id?: true
   name?: true
   createdAt?: true
+  marginPaid?: true
+  marginOwed?: true
+  isActive?: true
+  rating?: true
+  status?: true
 }
 
 export type PlayerMaxAggregateInputType = {
   id?: true
   name?: true
   createdAt?: true
+  marginPaid?: true
+  marginOwed?: true
+  isActive?: true
+  rating?: true
+  status?: true
 }
 
 export type PlayerCountAggregateInputType = {
   id?: true
   name?: true
   createdAt?: true
+  marginPaid?: true
+  marginOwed?: true
+  isActive?: true
+  rating?: true
+  status?: true
   _all?: true
 }
 
@@ -101,6 +157,18 @@ export type PlayerAggregateArgs<ExtArgs extends runtime.Types.Extensions.Interna
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
+   * Select which fields to average
+  **/
+  _avg?: PlayerAvgAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
+   * Select which fields to sum
+  **/
+  _sum?: PlayerSumAggregateInputType
+  /**
+   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+   * 
    * Select which fields to find the minimum value
   **/
   _min?: PlayerMinAggregateInputType
@@ -131,6 +199,8 @@ export type PlayerGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   take?: number
   skip?: number
   _count?: PlayerCountAggregateInputType | true
+  _avg?: PlayerAvgAggregateInputType
+  _sum?: PlayerSumAggregateInputType
   _min?: PlayerMinAggregateInputType
   _max?: PlayerMaxAggregateInputType
 }
@@ -139,7 +209,14 @@ export type PlayerGroupByOutputType = {
   id: string
   name: string
   createdAt: Date
+  marginPaid: boolean
+  marginOwed: runtime.Decimal
+  isActive: boolean
+  rating: number
+  status: number | null
   _count: PlayerCountAggregateOutputType | null
+  _avg: PlayerAvgAggregateOutputType | null
+  _sum: PlayerSumAggregateOutputType | null
   _min: PlayerMinAggregateOutputType | null
   _max: PlayerMaxAggregateOutputType | null
 }
@@ -166,12 +243,22 @@ export type PlayerWhereInput = {
   id?: Prisma.UuidFilter<"Player"> | string
   name?: Prisma.StringFilter<"Player"> | string
   createdAt?: Prisma.DateTimeFilter<"Player"> | Date | string
+  marginPaid?: Prisma.BoolFilter<"Player"> | boolean
+  marginOwed?: Prisma.DecimalFilter<"Player"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  isActive?: Prisma.BoolFilter<"Player"> | boolean
+  rating?: Prisma.IntFilter<"Player"> | number
+  status?: Prisma.IntNullableFilter<"Player"> | number | null
 }
 
 export type PlayerOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  marginPaid?: Prisma.SortOrder
+  marginOwed?: Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  rating?: Prisma.SortOrder
+  status?: Prisma.SortOrderInput | Prisma.SortOrder
 }
 
 export type PlayerWhereUniqueInput = Prisma.AtLeast<{
@@ -181,15 +268,27 @@ export type PlayerWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.PlayerWhereInput[]
   NOT?: Prisma.PlayerWhereInput | Prisma.PlayerWhereInput[]
   createdAt?: Prisma.DateTimeFilter<"Player"> | Date | string
+  marginPaid?: Prisma.BoolFilter<"Player"> | boolean
+  marginOwed?: Prisma.DecimalFilter<"Player"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  isActive?: Prisma.BoolFilter<"Player"> | boolean
+  rating?: Prisma.IntFilter<"Player"> | number
+  status?: Prisma.IntNullableFilter<"Player"> | number | null
 }, "id" | "name">
 
 export type PlayerOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  marginPaid?: Prisma.SortOrder
+  marginOwed?: Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  rating?: Prisma.SortOrder
+  status?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.PlayerCountOrderByAggregateInput
+  _avg?: Prisma.PlayerAvgOrderByAggregateInput
   _max?: Prisma.PlayerMaxOrderByAggregateInput
   _min?: Prisma.PlayerMinOrderByAggregateInput
+  _sum?: Prisma.PlayerSumOrderByAggregateInput
 }
 
 export type PlayerScalarWhereWithAggregatesInput = {
@@ -199,66 +298,141 @@ export type PlayerScalarWhereWithAggregatesInput = {
   id?: Prisma.UuidWithAggregatesFilter<"Player"> | string
   name?: Prisma.StringWithAggregatesFilter<"Player"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Player"> | Date | string
+  marginPaid?: Prisma.BoolWithAggregatesFilter<"Player"> | boolean
+  marginOwed?: Prisma.DecimalWithAggregatesFilter<"Player"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  isActive?: Prisma.BoolWithAggregatesFilter<"Player"> | boolean
+  rating?: Prisma.IntWithAggregatesFilter<"Player"> | number
+  status?: Prisma.IntNullableWithAggregatesFilter<"Player"> | number | null
 }
 
 export type PlayerCreateInput = {
   id?: string
   name: string
   createdAt?: Date | string
+  marginPaid?: boolean
+  marginOwed?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  isActive?: boolean
+  rating?: number
+  status?: number | null
 }
 
 export type PlayerUncheckedCreateInput = {
   id?: string
   name: string
   createdAt?: Date | string
+  marginPaid?: boolean
+  marginOwed?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  isActive?: boolean
+  rating?: number
+  status?: number | null
 }
 
 export type PlayerUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  marginPaid?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  marginOwed?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rating?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 export type PlayerUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  marginPaid?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  marginOwed?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rating?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 export type PlayerCreateManyInput = {
   id?: string
   name: string
   createdAt?: Date | string
+  marginPaid?: boolean
+  marginOwed?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  isActive?: boolean
+  rating?: number
+  status?: number | null
 }
 
 export type PlayerUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  marginPaid?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  marginOwed?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rating?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 export type PlayerUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  marginPaid?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  marginOwed?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rating?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
 }
 
 export type PlayerCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  marginPaid?: Prisma.SortOrder
+  marginOwed?: Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  rating?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+}
+
+export type PlayerAvgOrderByAggregateInput = {
+  marginOwed?: Prisma.SortOrder
+  rating?: Prisma.SortOrder
+  status?: Prisma.SortOrder
 }
 
 export type PlayerMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  marginPaid?: Prisma.SortOrder
+  marginOwed?: Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  rating?: Prisma.SortOrder
+  status?: Prisma.SortOrder
 }
 
 export type PlayerMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
+  marginPaid?: Prisma.SortOrder
+  marginOwed?: Prisma.SortOrder
+  isActive?: Prisma.SortOrder
+  rating?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+}
+
+export type PlayerSumOrderByAggregateInput = {
+  marginOwed?: Prisma.SortOrder
+  rating?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+}
+
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
 }
 
 
@@ -267,27 +441,47 @@ export type PlayerSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   id?: boolean
   name?: boolean
   createdAt?: boolean
+  marginPaid?: boolean
+  marginOwed?: boolean
+  isActive?: boolean
+  rating?: boolean
+  status?: boolean
 }, ExtArgs["result"]["player"]>
 
 export type PlayerSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   name?: boolean
   createdAt?: boolean
+  marginPaid?: boolean
+  marginOwed?: boolean
+  isActive?: boolean
+  rating?: boolean
+  status?: boolean
 }, ExtArgs["result"]["player"]>
 
 export type PlayerSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   name?: boolean
   createdAt?: boolean
+  marginPaid?: boolean
+  marginOwed?: boolean
+  isActive?: boolean
+  rating?: boolean
+  status?: boolean
 }, ExtArgs["result"]["player"]>
 
 export type PlayerSelectScalar = {
   id?: boolean
   name?: boolean
   createdAt?: boolean
+  marginPaid?: boolean
+  marginOwed?: boolean
+  isActive?: boolean
+  rating?: boolean
+  status?: boolean
 }
 
-export type PlayerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "createdAt", ExtArgs["result"]["player"]>
+export type PlayerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "createdAt" | "marginPaid" | "marginOwed" | "isActive" | "rating" | "status", ExtArgs["result"]["player"]>
 
 export type $PlayerPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Player"
@@ -296,6 +490,11 @@ export type $PlayerPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     id: string
     name: string
     createdAt: Date
+    marginPaid: boolean
+    marginOwed: runtime.Decimal
+    isActive: boolean
+    rating: number
+    status: number | null
   }, ExtArgs["result"]["player"]>
   composites: {}
 }
@@ -722,6 +921,11 @@ export interface PlayerFieldRefs {
   readonly id: Prisma.FieldRef<"Player", 'String'>
   readonly name: Prisma.FieldRef<"Player", 'String'>
   readonly createdAt: Prisma.FieldRef<"Player", 'DateTime'>
+  readonly marginPaid: Prisma.FieldRef<"Player", 'Boolean'>
+  readonly marginOwed: Prisma.FieldRef<"Player", 'Decimal'>
+  readonly isActive: Prisma.FieldRef<"Player", 'Boolean'>
+  readonly rating: Prisma.FieldRef<"Player", 'Int'>
+  readonly status: Prisma.FieldRef<"Player", 'Int'>
 }
     
 

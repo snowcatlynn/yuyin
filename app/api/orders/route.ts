@@ -75,6 +75,65 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid order type" }, { status: 400 })
     }
 
+    const dbPlayers = await prisma.player.findMany({
+      where: {
+        name: { in: players },
+      },
+    })
+
+    const foundNames = dbPlayers.map((p) => p.name)
+    const missingPlayers = players.filter((name) => !foundNames.includes(name))
+    if (missingPlayers.length > 0) {
+      return NextResponse.json(
+        { error: `打手 ${missingPlayers.join(", ")} 不存在，请先添加` },
+        { status: 400 }
+      )
+    }
+
+    const inactivePlayers = dbPlayers.filter((p) => !p.isActive)
+    if (inactivePlayers.length > 0) {
+      return NextResponse.json(
+        { error: `打手 ${inactivePlayers.map((p) => p.name).join(", ")} 处于禁用状态` },
+        { status: 400 }
+      )
+    }
+
+    const unpaidPlayers = dbPlayers.filter((p) => !p.marginPaid)
+    if (unpaidPlayers.length > 0) {
+      return NextResponse.json(
+        { error: `打手 ${unpaidPlayers.map((p) => p.name).join(", ")} 押金未缴纳，无法派单` },
+        { status: 400 }
+      )
+    }
+
+    const issuePlayers = dbPlayers.filter((p) => p.status !== null)
+    if (issuePlayers.length > 0) {
+      const getStatusText = (status: number | null) => {
+        switch (status) {
+          case 1: return "客诉"
+          case 2: return "需重考"
+          case 3: return "押金未缴纳"
+          case 4: return "其他"
+          default: return "异常"
+        }
+      }
+      const details = issuePlayers.map((p) => `${p.name} (${getStatusText(p.status)})`).join(", ")
+      return NextResponse.json(
+        { error: `打手状态异常，无法派单：${details}` },
+        { status: 400 }
+      )
+    }
+
+    if (body.type === "绝密体验单" || body.type === "绝密正常单") {
+      const hasTopSecretPlayer = dbPlayers.some((p) => p.rating === 2)
+      if (!hasTopSecretPlayer) {
+        return NextResponse.json(
+          { error: `“${body.type}”订单中必须包含至少一名绝密级别的打手` },
+          { status: 400 }
+        )
+      }
+    }
+
     const billingDate = getItalyBillingDateFromDate(new Date())
     const completionCode = Math.floor(1000 + Math.random() * 9000).toString()
     const order = await prisma.$transaction(async (tx) => {
@@ -94,13 +153,6 @@ export async function POST(request: Request) {
           completionCode,
         },
       })
-
-      if (players.length > 0) {
-        await tx.player.createMany({
-          data: players.map((name) => ({ name })),
-          skipDuplicates: true,
-        })
-      }
 
       await tx.orderAudit.create({
         data: {
