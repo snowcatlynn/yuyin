@@ -52,14 +52,15 @@ model OrderType {
 }
 
 model Player {
-  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name       String   @unique
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  marginPaid Boolean  @default(false) @map("margin_paid")
-  marginOwed Decimal  @default(0.00) @db.Decimal(10, 2) @map("margin_owed")
-  isActive   Boolean  @default(false) @map("is_active")
-  rating     Int      @default(3)
-  status     Int?
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String   @unique
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  marginPaid   Boolean  @default(false) @map("margin_paid")
+  marginOwed   Decimal  @default(0.00) @db.Decimal(10, 2) @map("margin_owed")
+  isActive     Boolean  @default(false) @map("is_active")
+  rating       Int      @default(3)
+  status       Int?
+  freeOfMargin Boolean  @default(false) @map("free_of_margin")
 
   @@index([name], map: "idx_players_name")
   @@map("players")

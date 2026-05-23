@@ -11,5 +11,6 @@ export function toPlayerDTO(player: PrismaPlayer): Player {
     is_active: player.isActive,
     rating: player.rating,
     status: player.status,
+    free_of_margin: player.freeOfMargin,
   }
 }

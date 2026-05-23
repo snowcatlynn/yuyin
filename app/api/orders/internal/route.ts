@@ -62,7 +62,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const unpaidPlayers = dbPlayers.filter((p) => !p.marginPaid)
+    const unpaidPlayers = dbPlayers.filter((p) => !p.marginPaid && !p.freeOfMargin)
     if (unpaidPlayers.length > 0) {
       return NextResponse.json(
         { error: `打手 ${unpaidPlayers.map((p) => p.name).join(", ")} 押金未缴纳，无法派单` },

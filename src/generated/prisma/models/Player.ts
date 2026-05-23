@@ -47,6 +47,7 @@ export type PlayerMinAggregateOutputType = {
   isActive: boolean | null
   rating: number | null
   status: number | null
+  freeOfMargin: boolean | null
 }
 
 export type PlayerMaxAggregateOutputType = {
@@ -58,6 +59,7 @@ export type PlayerMaxAggregateOutputType = {
   isActive: boolean | null
   rating: number | null
   status: number | null
+  freeOfMargin: boolean | null
 }
 
 export type PlayerCountAggregateOutputType = {
@@ -69,6 +71,7 @@ export type PlayerCountAggregateOutputType = {
   isActive: number
   rating: number
   status: number
+  freeOfMargin: number
   _all: number
 }
 
@@ -94,6 +97,7 @@ export type PlayerMinAggregateInputType = {
   isActive?: true
   rating?: true
   status?: true
+  freeOfMargin?: true
 }
 
 export type PlayerMaxAggregateInputType = {
@@ -105,6 +109,7 @@ export type PlayerMaxAggregateInputType = {
   isActive?: true
   rating?: true
   status?: true
+  freeOfMargin?: true
 }
 
 export type PlayerCountAggregateInputType = {
@@ -116,6 +121,7 @@ export type PlayerCountAggregateInputType = {
   isActive?: true
   rating?: true
   status?: true
+  freeOfMargin?: true
   _all?: true
 }
 
@@ -214,6 +220,7 @@ export type PlayerGroupByOutputType = {
   isActive: boolean
   rating: number
   status: number | null
+  freeOfMargin: boolean
   _count: PlayerCountAggregateOutputType | null
   _avg: PlayerAvgAggregateOutputType | null
   _sum: PlayerSumAggregateOutputType | null
@@ -248,6 +255,7 @@ export type PlayerWhereInput = {
   isActive?: Prisma.BoolFilter<"Player"> | boolean
   rating?: Prisma.IntFilter<"Player"> | number
   status?: Prisma.IntNullableFilter<"Player"> | number | null
+  freeOfMargin?: Prisma.BoolFilter<"Player"> | boolean
 }
 
 export type PlayerOrderByWithRelationInput = {
@@ -259,6 +267,7 @@ export type PlayerOrderByWithRelationInput = {
   isActive?: Prisma.SortOrder
   rating?: Prisma.SortOrder
   status?: Prisma.SortOrderInput | Prisma.SortOrder
+  freeOfMargin?: Prisma.SortOrder
 }
 
 export type PlayerWhereUniqueInput = Prisma.AtLeast<{
@@ -273,6 +282,7 @@ export type PlayerWhereUniqueInput = Prisma.AtLeast<{
   isActive?: Prisma.BoolFilter<"Player"> | boolean
   rating?: Prisma.IntFilter<"Player"> | number
   status?: Prisma.IntNullableFilter<"Player"> | number | null
+  freeOfMargin?: Prisma.BoolFilter<"Player"> | boolean
 }, "id" | "name">
 
 export type PlayerOrderByWithAggregationInput = {
@@ -284,6 +294,7 @@ export type PlayerOrderByWithAggregationInput = {
   isActive?: Prisma.SortOrder
   rating?: Prisma.SortOrder
   status?: Prisma.SortOrderInput | Prisma.SortOrder
+  freeOfMargin?: Prisma.SortOrder
   _count?: Prisma.PlayerCountOrderByAggregateInput
   _avg?: Prisma.PlayerAvgOrderByAggregateInput
   _max?: Prisma.PlayerMaxOrderByAggregateInput
@@ -303,6 +314,7 @@ export type PlayerScalarWhereWithAggregatesInput = {
   isActive?: Prisma.BoolWithAggregatesFilter<"Player"> | boolean
   rating?: Prisma.IntWithAggregatesFilter<"Player"> | number
   status?: Prisma.IntNullableWithAggregatesFilter<"Player"> | number | null
+  freeOfMargin?: Prisma.BoolWithAggregatesFilter<"Player"> | boolean
 }
 
 export type PlayerCreateInput = {
@@ -314,6 +326,7 @@ export type PlayerCreateInput = {
   isActive?: boolean
   rating?: number
   status?: number | null
+  freeOfMargin?: boolean
 }
 
 export type PlayerUncheckedCreateInput = {
@@ -325,6 +338,7 @@ export type PlayerUncheckedCreateInput = {
   isActive?: boolean
   rating?: number
   status?: number | null
+  freeOfMargin?: boolean
 }
 
 export type PlayerUpdateInput = {
@@ -336,6 +350,7 @@ export type PlayerUpdateInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rating?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  freeOfMargin?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type PlayerUncheckedUpdateInput = {
@@ -347,6 +362,7 @@ export type PlayerUncheckedUpdateInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rating?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  freeOfMargin?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type PlayerCreateManyInput = {
@@ -358,6 +374,7 @@ export type PlayerCreateManyInput = {
   isActive?: boolean
   rating?: number
   status?: number | null
+  freeOfMargin?: boolean
 }
 
 export type PlayerUpdateManyMutationInput = {
@@ -369,6 +386,7 @@ export type PlayerUpdateManyMutationInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rating?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  freeOfMargin?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type PlayerUncheckedUpdateManyInput = {
@@ -380,6 +398,7 @@ export type PlayerUncheckedUpdateManyInput = {
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   rating?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  freeOfMargin?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type PlayerCountOrderByAggregateInput = {
@@ -391,6 +410,7 @@ export type PlayerCountOrderByAggregateInput = {
   isActive?: Prisma.SortOrder
   rating?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  freeOfMargin?: Prisma.SortOrder
 }
 
 export type PlayerAvgOrderByAggregateInput = {
@@ -408,6 +428,7 @@ export type PlayerMaxOrderByAggregateInput = {
   isActive?: Prisma.SortOrder
   rating?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  freeOfMargin?: Prisma.SortOrder
 }
 
 export type PlayerMinOrderByAggregateInput = {
@@ -419,6 +440,7 @@ export type PlayerMinOrderByAggregateInput = {
   isActive?: Prisma.SortOrder
   rating?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  freeOfMargin?: Prisma.SortOrder
 }
 
 export type PlayerSumOrderByAggregateInput = {
@@ -446,6 +468,7 @@ export type PlayerSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   isActive?: boolean
   rating?: boolean
   status?: boolean
+  freeOfMargin?: boolean
 }, ExtArgs["result"]["player"]>
 
 export type PlayerSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -457,6 +480,7 @@ export type PlayerSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   isActive?: boolean
   rating?: boolean
   status?: boolean
+  freeOfMargin?: boolean
 }, ExtArgs["result"]["player"]>
 
 export type PlayerSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -468,6 +492,7 @@ export type PlayerSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   isActive?: boolean
   rating?: boolean
   status?: boolean
+  freeOfMargin?: boolean
 }, ExtArgs["result"]["player"]>
 
 export type PlayerSelectScalar = {
@@ -479,9 +504,10 @@ export type PlayerSelectScalar = {
   isActive?: boolean
   rating?: boolean
   status?: boolean
+  freeOfMargin?: boolean
 }
 
-export type PlayerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "createdAt" | "marginPaid" | "marginOwed" | "isActive" | "rating" | "status", ExtArgs["result"]["player"]>
+export type PlayerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "createdAt" | "marginPaid" | "marginOwed" | "isActive" | "rating" | "status" | "freeOfMargin", ExtArgs["result"]["player"]>
 
 export type $PlayerPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Player"
@@ -495,6 +521,7 @@ export type $PlayerPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     isActive: boolean
     rating: number
     status: number | null
+    freeOfMargin: boolean
   }, ExtArgs["result"]["player"]>
   composites: {}
 }
@@ -926,6 +953,7 @@ export interface PlayerFieldRefs {
   readonly isActive: Prisma.FieldRef<"Player", 'Boolean'>
   readonly rating: Prisma.FieldRef<"Player", 'Int'>
   readonly status: Prisma.FieldRef<"Player", 'Int'>
+  readonly freeOfMargin: Prisma.FieldRef<"Player", 'Boolean'>
 }
     
 

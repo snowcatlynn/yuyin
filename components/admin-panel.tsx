@@ -489,7 +489,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
             onClick={() => setShowPlayers(true)}
             className="flex items-center gap-2 px-3 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:bg-secondary/80 transition-colors"
           >
-            打手控制
+            打手管理
           </button>
           <button
             onClick={() => setShowBills(true)}

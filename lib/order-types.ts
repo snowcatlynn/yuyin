@@ -78,4 +78,5 @@ export interface Player {
   is_active: boolean
   rating: number
   status: number | null
+  free_of_margin: boolean
 }

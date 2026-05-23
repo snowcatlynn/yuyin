@@ -123,7 +123,8 @@ export const PlayerScalarFieldEnum = {
   marginOwed: 'marginOwed',
   isActive: 'isActive',
   rating: 'rating',
-  status: 'status'
+  status: 'status',
+  freeOfMargin: 'freeOfMargin'
 } as const
 
 export type PlayerScalarFieldEnum = (typeof PlayerScalarFieldEnum)[keyof typeof PlayerScalarFieldEnum]
