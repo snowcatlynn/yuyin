@@ -56,6 +56,7 @@ export type OrderMinAggregateOutputType = {
   settlementId: string | null
   settledAt: Date | null
   settledBy: string | null
+  isDeleted: boolean | null
 }
 
 export type OrderMaxAggregateOutputType = {
@@ -76,6 +77,7 @@ export type OrderMaxAggregateOutputType = {
   settlementId: string | null
   settledAt: Date | null
   settledBy: string | null
+  isDeleted: boolean | null
 }
 
 export type OrderCountAggregateOutputType = {
@@ -98,6 +100,7 @@ export type OrderCountAggregateOutputType = {
   settlementId: number
   settledAt: number
   settledBy: number
+  isDeleted: number
   _all: number
 }
 
@@ -132,6 +135,7 @@ export type OrderMinAggregateInputType = {
   settlementId?: true
   settledAt?: true
   settledBy?: true
+  isDeleted?: true
 }
 
 export type OrderMaxAggregateInputType = {
@@ -152,6 +156,7 @@ export type OrderMaxAggregateInputType = {
   settlementId?: true
   settledAt?: true
   settledBy?: true
+  isDeleted?: true
 }
 
 export type OrderCountAggregateInputType = {
@@ -174,6 +179,7 @@ export type OrderCountAggregateInputType = {
   settlementId?: true
   settledAt?: true
   settledBy?: true
+  isDeleted?: true
   _all?: true
 }
 
@@ -283,6 +289,7 @@ export type OrderGroupByOutputType = {
   settlementId: string | null
   settledAt: Date | null
   settledBy: string | null
+  isDeleted: boolean
   _count: OrderCountAggregateOutputType | null
   _avg: OrderAvgAggregateOutputType | null
   _sum: OrderSumAggregateOutputType | null
@@ -328,6 +335,7 @@ export type OrderWhereInput = {
   settlementId?: Prisma.UuidNullableFilter<"Order"> | string | null
   settledAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
   settledBy?: Prisma.StringNullableFilter<"Order"> | string | null
+  isDeleted?: Prisma.BoolFilter<"Order"> | boolean
   settlement?: Prisma.XOR<Prisma.SettlementNullableScalarRelationFilter, Prisma.SettlementWhereInput> | null
 }
 
@@ -351,6 +359,7 @@ export type OrderOrderByWithRelationInput = {
   settlementId?: Prisma.SortOrderInput | Prisma.SortOrder
   settledAt?: Prisma.SortOrderInput | Prisma.SortOrder
   settledBy?: Prisma.SortOrderInput | Prisma.SortOrder
+  isDeleted?: Prisma.SortOrder
   settlement?: Prisma.SettlementOrderByWithRelationInput
 }
 
@@ -377,6 +386,7 @@ export type OrderWhereUniqueInput = Prisma.AtLeast<{
   settlementId?: Prisma.UuidNullableFilter<"Order"> | string | null
   settledAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
   settledBy?: Prisma.StringNullableFilter<"Order"> | string | null
+  isDeleted?: Prisma.BoolFilter<"Order"> | boolean
   settlement?: Prisma.XOR<Prisma.SettlementNullableScalarRelationFilter, Prisma.SettlementWhereInput> | null
 }, "id" | "orderNo">
 
@@ -400,6 +410,7 @@ export type OrderOrderByWithAggregationInput = {
   settlementId?: Prisma.SortOrderInput | Prisma.SortOrder
   settledAt?: Prisma.SortOrderInput | Prisma.SortOrder
   settledBy?: Prisma.SortOrderInput | Prisma.SortOrder
+  isDeleted?: Prisma.SortOrder
   _count?: Prisma.OrderCountOrderByAggregateInput
   _avg?: Prisma.OrderAvgOrderByAggregateInput
   _max?: Prisma.OrderMaxOrderByAggregateInput
@@ -430,6 +441,7 @@ export type OrderScalarWhereWithAggregatesInput = {
   settlementId?: Prisma.UuidNullableWithAggregatesFilter<"Order"> | string | null
   settledAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Order"> | Date | string | null
   settledBy?: Prisma.StringNullableWithAggregatesFilter<"Order"> | string | null
+  isDeleted?: Prisma.BoolWithAggregatesFilter<"Order"> | boolean
 }
 
 export type OrderCreateInput = {
@@ -451,6 +463,7 @@ export type OrderCreateInput = {
   completionCode?: string
   settledAt?: Date | string | null
   settledBy?: string | null
+  isDeleted?: boolean
   settlement?: Prisma.SettlementCreateNestedOneWithoutOrdersInput
 }
 
@@ -474,6 +487,7 @@ export type OrderUncheckedCreateInput = {
   settlementId?: string | null
   settledAt?: Date | string | null
   settledBy?: string | null
+  isDeleted?: boolean
 }
 
 export type OrderUpdateInput = {
@@ -495,6 +509,7 @@ export type OrderUpdateInput = {
   completionCode?: Prisma.StringFieldUpdateOperationsInput | string
   settledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   settledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   settlement?: Prisma.SettlementUpdateOneWithoutOrdersNestedInput
 }
 
@@ -518,6 +533,7 @@ export type OrderUncheckedUpdateInput = {
   settlementId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   settledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   settledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type OrderCreateManyInput = {
@@ -540,6 +556,7 @@ export type OrderCreateManyInput = {
   settlementId?: string | null
   settledAt?: Date | string | null
   settledBy?: string | null
+  isDeleted?: boolean
 }
 
 export type OrderUpdateManyMutationInput = {
@@ -561,6 +578,7 @@ export type OrderUpdateManyMutationInput = {
   completionCode?: Prisma.StringFieldUpdateOperationsInput | string
   settledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   settledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type OrderUncheckedUpdateManyInput = {
@@ -583,6 +601,7 @@ export type OrderUncheckedUpdateManyInput = {
   settlementId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   settledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   settledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type StringNullableListFilter<$PrismaModel = never> = {
@@ -621,6 +640,7 @@ export type OrderCountOrderByAggregateInput = {
   settlementId?: Prisma.SortOrder
   settledAt?: Prisma.SortOrder
   settledBy?: Prisma.SortOrder
+  isDeleted?: Prisma.SortOrder
 }
 
 export type OrderAvgOrderByAggregateInput = {
@@ -647,6 +667,7 @@ export type OrderMaxOrderByAggregateInput = {
   settlementId?: Prisma.SortOrder
   settledAt?: Prisma.SortOrder
   settledBy?: Prisma.SortOrder
+  isDeleted?: Prisma.SortOrder
 }
 
 export type OrderMinOrderByAggregateInput = {
@@ -667,6 +688,7 @@ export type OrderMinOrderByAggregateInput = {
   settlementId?: Prisma.SortOrder
   settledAt?: Prisma.SortOrder
   settledBy?: Prisma.SortOrder
+  isDeleted?: Prisma.SortOrder
 }
 
 export type OrderSumOrderByAggregateInput = {
@@ -735,6 +757,10 @@ export type NullableDateTimeFieldUpdateOperationsInput = {
   set?: Date | string | null
 }
 
+export type BoolFieldUpdateOperationsInput = {
+  set?: boolean
+}
+
 export type OrderCreateNestedManyWithoutSettlementInput = {
   create?: Prisma.XOR<Prisma.OrderCreateWithoutSettlementInput, Prisma.OrderUncheckedCreateWithoutSettlementInput> | Prisma.OrderCreateWithoutSettlementInput[] | Prisma.OrderUncheckedCreateWithoutSettlementInput[]
   connectOrCreate?: Prisma.OrderCreateOrConnectWithoutSettlementInput | Prisma.OrderCreateOrConnectWithoutSettlementInput[]
@@ -796,6 +822,7 @@ export type OrderCreateWithoutSettlementInput = {
   completionCode?: string
   settledAt?: Date | string | null
   settledBy?: string | null
+  isDeleted?: boolean
 }
 
 export type OrderUncheckedCreateWithoutSettlementInput = {
@@ -817,6 +844,7 @@ export type OrderUncheckedCreateWithoutSettlementInput = {
   completionCode?: string
   settledAt?: Date | string | null
   settledBy?: string | null
+  isDeleted?: boolean
 }
 
 export type OrderCreateOrConnectWithoutSettlementInput = {
@@ -868,6 +896,7 @@ export type OrderScalarWhereInput = {
   settlementId?: Prisma.UuidNullableFilter<"Order"> | string | null
   settledAt?: Prisma.DateTimeNullableFilter<"Order"> | Date | string | null
   settledBy?: Prisma.StringNullableFilter<"Order"> | string | null
+  isDeleted?: Prisma.BoolFilter<"Order"> | boolean
 }
 
 export type OrderCreateManySettlementInput = {
@@ -889,6 +918,7 @@ export type OrderCreateManySettlementInput = {
   completionCode?: string
   settledAt?: Date | string | null
   settledBy?: string | null
+  isDeleted?: boolean
 }
 
 export type OrderUpdateWithoutSettlementInput = {
@@ -910,6 +940,7 @@ export type OrderUpdateWithoutSettlementInput = {
   completionCode?: Prisma.StringFieldUpdateOperationsInput | string
   settledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   settledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type OrderUncheckedUpdateWithoutSettlementInput = {
@@ -931,6 +962,7 @@ export type OrderUncheckedUpdateWithoutSettlementInput = {
   completionCode?: Prisma.StringFieldUpdateOperationsInput | string
   settledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   settledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type OrderUncheckedUpdateManyWithoutSettlementInput = {
@@ -952,6 +984,7 @@ export type OrderUncheckedUpdateManyWithoutSettlementInput = {
   completionCode?: Prisma.StringFieldUpdateOperationsInput | string
   settledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   settledBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 
@@ -976,6 +1009,7 @@ export type OrderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   settlementId?: boolean
   settledAt?: boolean
   settledBy?: boolean
+  isDeleted?: boolean
   settlement?: boolean | Prisma.Order$settlementArgs<ExtArgs>
 }, ExtArgs["result"]["order"]>
 
@@ -999,6 +1033,7 @@ export type OrderSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   settlementId?: boolean
   settledAt?: boolean
   settledBy?: boolean
+  isDeleted?: boolean
   settlement?: boolean | Prisma.Order$settlementArgs<ExtArgs>
 }, ExtArgs["result"]["order"]>
 
@@ -1022,6 +1057,7 @@ export type OrderSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   settlementId?: boolean
   settledAt?: boolean
   settledBy?: boolean
+  isDeleted?: boolean
   settlement?: boolean | Prisma.Order$settlementArgs<ExtArgs>
 }, ExtArgs["result"]["order"]>
 
@@ -1045,9 +1081,10 @@ export type OrderSelectScalar = {
   settlementId?: boolean
   settledAt?: boolean
   settledBy?: boolean
+  isDeleted?: boolean
 }
 
-export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderNo" | "date" | "type" | "boss" | "createdBy" | "players" | "amount" | "guarantee" | "splitAmount" | "status" | "createdAt" | "completedAt" | "completedBy" | "notes" | "completionCode" | "settlementId" | "settledAt" | "settledBy", ExtArgs["result"]["order"]>
+export type OrderOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "orderNo" | "date" | "type" | "boss" | "createdBy" | "players" | "amount" | "guarantee" | "splitAmount" | "status" | "createdAt" | "completedAt" | "completedBy" | "notes" | "completionCode" | "settlementId" | "settledAt" | "settledBy" | "isDeleted", ExtArgs["result"]["order"]>
 export type OrderInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   settlement?: boolean | Prisma.Order$settlementArgs<ExtArgs>
 }
@@ -1083,6 +1120,7 @@ export type $OrderPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     settlementId: string | null
     settledAt: Date | null
     settledBy: string | null
+    isDeleted: boolean
   }, ExtArgs["result"]["order"]>
   composites: {}
 }
@@ -1526,6 +1564,7 @@ export interface OrderFieldRefs {
   readonly settlementId: Prisma.FieldRef<"Order", 'String'>
   readonly settledAt: Prisma.FieldRef<"Order", 'DateTime'>
   readonly settledBy: Prisma.FieldRef<"Order", 'String'>
+  readonly isDeleted: Prisma.FieldRef<"Order", 'Boolean'>
 }
     
 

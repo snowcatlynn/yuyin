@@ -13,6 +13,7 @@ import {
    settleDailyBills,
    updateOrderAdmin,
    updateOrderStatus,
+   deleteOrder,
    type Order,
    type DailyBill,
  } from "@/lib/store"
@@ -105,6 +106,18 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
   const handleStatusChange = async (orderNo: string, status: Order["status"]) => {
     await updateOrderStatus(orderNo, status)
     refreshOrders()
+  }
+
+  const handleDeleteOrder = async (orderNo: string) => {
+    if (!window.confirm(`确定要删除订单 ${orderNo} 吗？数据库中将保留记录，但前端将不再显示。`)) {
+      return
+    }
+    const success = await deleteOrder(orderNo)
+    if (success) {
+      refreshOrders()
+    } else {
+      alert("删除失败，请稍后重试")
+    }
   }
 
   const handleEditOrder = (order: Order) => {
@@ -649,6 +662,13 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
                      </span>
                    ))}
                  </div>
+
+                 <div className="mt-3 pt-3 border-t border-border/50 flex flex-col gap-1 text-xs text-muted-foreground">
+                   <div>创建时间: {formatDateTimeInAppTimeZone(order.created_at)}</div>
+                   {order.completed_at && (
+                     <div>完成时间: {formatDateTimeInAppTimeZone(order.completed_at)}</div>
+                   )}
+                 </div>
                </div>
 
                {/* Card Actions */}
@@ -669,13 +689,21 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
                  </div>
                )}
                {order.status !== "completed" && (
-                 <div className="px-4 py-3 border-t border-border">
+                 <div className="px-4 py-3 border-t border-border flex gap-2">
                    <button
                      onClick={() => handleEditOrder(order)}
-                     className="w-full py-2 text-sm font-medium rounded-lg bg-foreground/5 text-foreground hover:bg-foreground/10 transition-colors"
+                     className={`${order.status === "cancelled" ? "flex-1" : "w-full"} py-2 text-sm font-medium rounded-lg bg-foreground/5 text-foreground hover:bg-foreground/10 transition-colors`}
                    >
                      编辑订单
                    </button>
+                   {order.status === "cancelled" && (
+                     <button
+                       onClick={() => handleDeleteOrder(order.order_no)}
+                       className="flex-1 py-2 text-sm font-medium rounded-lg bg-red-500/10 text-red-600 hover:bg-red-500/20 transition-colors"
+                     >
+                       删除订单
+                     </button>
+                   )}
                  </div>
                )}
              </div>

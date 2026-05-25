@@ -415,10 +415,6 @@ export type OrderTypeSumOrderByAggregateInput = {
   sortOrder?: Prisma.SortOrder
 }
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean
-}
-
 export type IntFieldUpdateOperationsInput = {
   set?: number
   increment?: number

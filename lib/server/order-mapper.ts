@@ -20,6 +20,7 @@ export function toOrderDTO(order: PrismaOrder): Order {
     completed_by: order.completedBy ?? undefined,
     notes: order.notes ?? undefined,
     completion_code: order.completionCode,
+    is_deleted: order.isDeleted,
   }
 }
 

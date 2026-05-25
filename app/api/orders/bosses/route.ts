@@ -20,14 +20,17 @@ export async function GET(request: Request) {
     const query = searchParams.get("q")?.trim() ?? ""
 
     const orders = await prisma.order.findMany({
-      where: query
-        ? {
-            boss: {
-              contains: query,
-              mode: "insensitive",
-            },
-          }
-        : undefined,
+      where: {
+        isDeleted: false,
+        ...(query
+          ? {
+              boss: {
+                contains: query,
+                mode: "insensitive",
+              },
+            }
+          : {}),
+      },
       select: { boss: true },
       distinct: ["boss"],
       orderBy: { boss: "asc" },

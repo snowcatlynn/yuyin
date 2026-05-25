@@ -16,6 +16,7 @@ const ORDER_CREATE_WINDOW_MS = 10 * 60 * 1000
 export async function GET() {
   try {
     const orders = await prisma.order.findMany({
+      where: { isDeleted: false },
       orderBy: { createdAt: "desc" },
     })
 

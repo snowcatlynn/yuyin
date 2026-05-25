@@ -28,6 +28,7 @@ export interface Order {
   completed_by?: string
   notes?: string
   completion_code: string
+  is_deleted: boolean
 }
 
 export interface DailyBill {

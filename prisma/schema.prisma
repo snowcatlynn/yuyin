@@ -28,6 +28,7 @@ model Order {
   settledAt   DateTime? @map("settled_at") @db.Timestamptz(6)
   settledBy   String?   @map("settled_by")
   settlement  Settlement? @relation(fields: [settlementId], references: [id])
+  isDeleted   Boolean   @default(false) @map("is_deleted")
 
   @@index([orderNo], map: "idx_orders_order_no")
   @@index([date], map: "idx_orders_date")

@@ -986,7 +986,8 @@ export const OrderScalarFieldEnum = {
   completionCode: 'completionCode',
   settlementId: 'settlementId',
   settledAt: 'settledAt',
-  settledBy: 'settledBy'
+  settledBy: 'settledBy',
+  isDeleted: 'isDeleted'
 } as const
 
 export type OrderScalarFieldEnum = (typeof OrderScalarFieldEnum)[keyof typeof OrderScalarFieldEnum]

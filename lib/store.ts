@@ -569,4 +569,16 @@ export async function updatePlayerAdmin(
   }
 }
 
+export async function deleteOrder(orderNo: string): Promise<boolean> {
+  try {
+    const response = await fetch(`/api/orders/${orderNo}/admin`, {
+      method: "DELETE",
+    })
+    return response.ok
+  } catch (error) {
+    console.error("Failed to delete order:", error)
+    return false
+  }
+}
+
 export type { DailyBill, Order, OrderType, Settlement, Player }

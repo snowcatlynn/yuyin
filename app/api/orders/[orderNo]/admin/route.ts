@@ -184,3 +184,40 @@ export async function PATCH(request: Request, context: { params: Promise<{ order
 
   return NextResponse.json({ ok: true, order: updated })
 }
+
+export async function DELETE(request: Request, context: { params: Promise<{ orderNo: string }> }) {
+  const ip = getRequestIP(request)
+  const { orderNo } = await context.params
+  const token = extractToken(request.headers.get("cookie"), getAdminSessionCookieName())
+
+  if (!verifyAdminSessionToken(token)) {
+    return NextResponse.json({ error: "未登录或会话已失效" }, { status: 401 })
+  }
+
+  const order = await prisma.order.findUnique({ where: { orderNo } })
+
+  if (!order) {
+    return NextResponse.json({ error: "订单不存在" }, { status: 404 })
+  }
+
+  if (order.status !== "cancelled") {
+    return NextResponse.json({ error: "只有已取消的订单才能被删除" }, { status: 400 })
+  }
+
+  const updated = await prisma.order.update({
+    where: { orderNo },
+    data: { isDeleted: true },
+  })
+
+  await prisma.orderAudit.create({
+    data: {
+      orderId: order.id,
+      actor: process.env.ADMIN_NAME || "admin",
+      changes: { action: "delete_order", ip },
+    },
+  })
+
+  console.info(`[orders:admin-delete] ip=${ip} order_no=${orderNo}`)
+
+  return NextResponse.json({ ok: true })
+}
