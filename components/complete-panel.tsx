@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
-import { ArrowLeft, CheckCircle, AlertCircle, Package, User, DollarSign, Calendar, Gamepad2 } from "lucide-react"
+import { ArrowLeft, CheckCircle, AlertCircle, Package, User, DollarSign, Calendar, Gamepad2, Users, FileText } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { getOrderByCode, completeOrder, type Order } from "@/lib/store"
@@ -207,12 +207,42 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
                   )}
                 </div>
 
-                {/* 详细信息网格 */}
-                <div className="grid grid-cols-2 gap-3">
-                  <InfoItem icon={<Gamepad2 className="w-4 h-4" />} label="类型" value={searchedOrder.type} />
-                  <InfoItem icon={<Calendar className="w-4 h-4" />} label="日期" value={searchedOrder.date} />
+                {/* 详细信息列表 */}
+                <div className="space-y-3 text-left">
+                  <div className="grid grid-cols-2 gap-3">
+                    <InfoItem icon={<Gamepad2 className="w-4 h-4" />} label="类型" value={searchedOrder.type} />
+                    <InfoItem icon={<Calendar className="w-4 h-4" />} label="日期" value={searchedOrder.date} />
+                  </div>
+
                   <InfoItem icon={<User className="w-4 h-4" />} label="老板" value={searchedOrder.boss} />
-                  <InfoItem icon={<User className="w-4 h-4" />} label="陪玩" value={searchedOrder.players.join("、")} />
+
+                  {searchedOrder.created_by && (
+                    <InfoItem icon={<User className="w-4 h-4" />} label="下单客服" value={searchedOrder.created_by} />
+                  )}
+
+                  <InfoItem 
+                    icon={<Users className="w-4 h-4" />} 
+                    label="陪玩与分账" 
+                    value={
+                      <div className="space-y-1.5 mt-1">
+                        {searchedOrder.players.map((player: string, idx: number) => (
+                          <div key={idx} className="flex justify-between items-center bg-background/50 dark:bg-muted/30 px-3 py-1.5 rounded-lg border border-border/30 text-xs">
+                            <span className="font-semibold text-foreground">{player}</span>
+                            <span className="font-mono text-emerald-600 dark:text-emerald-400 font-bold">¥{searchedOrder.split_amount[idx] ?? "-"}</span>
+                          </div>
+                        ))}
+                      </div>
+                    } 
+                  />
+
+                  {searchedOrder.notes && (
+                    <InfoItem 
+                      icon={<FileText className="w-4 h-4" />} 
+                      label="订单备注" 
+                      value={searchedOrder.notes} 
+                      className="bg-amber-500/5 dark:bg-amber-950/10 border border-amber-500/20 text-amber-900 dark:text-amber-200"
+                    />
+                  )}
                 </div>
 
                 {/* 操作按钮 */}
@@ -245,13 +275,13 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
   )
 }
 
-function InfoItem({ icon, label, value }: { icon: React.ReactNode, label: string, value: string }) {
+function InfoItem({ icon, label, value, className = "" }: { icon: React.ReactNode, label: string, value: React.ReactNode, className?: string }) {
   return (
-    <div className="flex items-start gap-3 p-3 bg-muted/50 rounded-xl">
-      <div className="mt-0.5 text-muted-foreground">{icon}</div>
+    <div className={`flex items-start gap-3 p-3 rounded-xl min-w-0 ${className || "bg-muted/50"}`}>
+      <div className="mt-0.5 text-muted-foreground flex-shrink-0">{icon}</div>
       <div className="min-w-0 flex-1">
         <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="font-medium text-foreground truncate">{value}</p>
+        <div className="font-medium text-foreground break-all whitespace-pre-wrap">{value}</div>
       </div>
     </div>
   )

@@ -109,7 +109,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
   }
 
   const handleDeleteOrder = async (orderNo: string) => {
-    if (!window.confirm(`确定要删除订单 ${orderNo} 吗？数据库中将保留记录，但前端将不再显示。`)) {
+    if (!window.confirm(`确定要删除订单 ${orderNo} 吗？`)) {
       return
     }
     const success = await deleteOrder(orderNo)
