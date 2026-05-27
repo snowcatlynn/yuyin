@@ -54,18 +54,18 @@ export async function POST(request: Request) {
 
   resetRateLimit(rateKey)
 
-  const token = createDispatchSessionToken(user.displayName)
+  const token = createDispatchSessionToken(user.username)
   const tokenHash = hashDispatchSessionToken(token)
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS)
 
   await prisma.$transaction([
     prisma.dispatchSession.updateMany({
-      where: { name: user.displayName, revokedAt: null },
+      where: { name: user.username, revokedAt: null },
       data: { revokedAt: new Date() },
     }),
     prisma.dispatchSession.create({
       data: {
-        name: user.displayName,
+        name: user.username,
         tokenHash,
         ip,
         userAgent,

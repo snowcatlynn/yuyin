@@ -88,7 +88,15 @@ export async function POST(request: Request) {
           },
         })
       : null
-    const createdBy = session?.name ?? null
+    let createdBy = session?.name ?? null
+    if (session?.name) {
+      const user = await prisma.user.findUnique({
+        where: { username: session.name },
+      })
+      if (user) {
+        createdBy = user.displayName
+      }
+    }
 
     if (!body.order_no || !body.type || !body.boss || players.length === 0 || !body.amount) {
       return NextResponse.json({ error: "Invalid order payload" }, { status: 400 })

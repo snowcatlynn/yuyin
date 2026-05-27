@@ -145,7 +145,7 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
           <div className="text-center space-y-6">
             <div className="space-y-2">
               <h2 className="text-2xl font-bold text-foreground">输入结单码</h2>
-              <p className="text-muted-foreground">输入老板/派单员提供的4位结单码</p>
+              <p className="text-muted-foreground">输入4位结单码</p>
             </div>
             
             <div className="relative">
@@ -153,7 +153,7 @@ export function CompletePanel({ onBack }: CompletePanelProps) {
                 type="tel"
                 inputMode="numeric"
                 pattern="[0-9]*"
-                placeholder="4位纯数字"
+                placeholder="0000"
                 value={completionCode}
                 onChange={e => setCompletionCode(e.target.value.replace(/\D/g, '').slice(0, 4))}
                 className="h-16 text-center text-3xl font-mono tracking-widest bg-card border-2 border-border focus:border-primary rounded-2xl shadow-sm"

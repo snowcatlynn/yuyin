@@ -28,13 +28,20 @@ export async function GET(request: Request) {
         },
       })
     : null
-  const name = session?.name
 
-  console.info(`[dispatch-session] ip=${ip} result=${name ? "allow" : "deny"}`)
-
-  if (!name) {
+  if (!session) {
+    console.info(`[dispatch-session] ip=${ip} result=deny`)
     return NextResponse.json({ error: "未登录" }, { status: 401 })
   }
+
+  // Lookup the user in database to get their display name
+  const user = await prisma.user.findUnique({
+    where: { username: session.name }
+  })
+
+  const name = user ? user.displayName : session.name
+
+  console.info(`[dispatch-session] ip=${ip} result=allow username=${session.name} displayName=${name}`)
 
   return NextResponse.json({ name })
 }
