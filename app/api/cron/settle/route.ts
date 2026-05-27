@@ -15,6 +15,7 @@ type SettlementClient = {
       totalAmount: number
       totalPlayerIncome: number
       platformIncome: number
+      marginDeductions?: Record<string, number> | null
     }
   }) => Promise<{ id: string }>
 }
@@ -60,6 +61,49 @@ export async function GET(request: Request) {
   const settledAt = new Date()
 
   const settlement = await prisma.$transaction(async (tx) => {
+    // 1. Find all unique players in these orders
+    const uniquePlayers = Array.from(new Set(orders.flatMap(o => o.players)))
+    
+    // 2. Fetch player records who have margin debt
+    const playersInDb = await tx.player.findMany({
+      where: {
+        name: { in: uniquePlayers },
+        marginOwed: { gt: 0 }
+      }
+    })
+
+    // 3. Calculate player gross split payouts in this settlement
+    const playerGrossIncome: Record<string, number> = {}
+    orders.forEach(order => {
+      order.players.forEach((player, i) => {
+        const splitVal = Number(order.splitAmount[i] || 0)
+        playerGrossIncome[player] = (playerGrossIncome[player] || 0) + splitVal
+      })
+    })
+
+    // 4. Determine margin deductions
+    const marginDeductions: Record<string, number> = {}
+    for (const player of playersInDb) {
+      const gross = playerGrossIncome[player.name] || 0
+      const actual = Number((gross * 0.97).toFixed(2))
+      if (actual > 0) {
+        const owed = Number(player.marginOwed)
+        const deduction = Number(Math.min(owed, actual).toFixed(2))
+        if (deduction > 0) {
+          marginDeductions[player.name] = deduction
+          
+          const newOwed = Number((owed - deduction).toFixed(2))
+          await tx.player.update({
+            where: { id: player.id },
+            data: {
+              marginOwed: newOwed,
+              marginPaid: newOwed <= 0
+            }
+          })
+        }
+      }
+    }
+
     const s = await (tx as unknown as { settlement: SettlementClient }).settlement.create({
       data: {
         createdBy: ADMIN_NAME,
@@ -69,6 +113,7 @@ export async function GET(request: Request) {
         totalAmount,
         totalPlayerIncome,
         platformIncome,
+        marginDeductions,
       },
     })
 

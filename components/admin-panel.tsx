@@ -4,19 +4,19 @@ import { useState, useEffect, useMemo, useCallback } from "react"
 import { ArrowLeft, Search, Filter, CheckCircle, Clock, XCircle, Calendar, Download, FileSpreadsheet } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import {
-   addDailyBill,
-   getDailyBills,
-   getCompletedOrdersByDate,
-   createSettlement,
-   getSettlements,
-   getOrders,
-   settleDailyBills,
-   updateOrderAdmin,
-   updateOrderStatus,
-   deleteOrder,
-   type Order,
-   type DailyBill,
- } from "@/lib/store"
+    addDailyBill,
+    getDailyBills,
+    getCompletedOrdersByDate,
+    createSettlement,
+    getSettlements,
+    getOrders,
+    settleDailyBills,
+    updateOrderAdmin,
+    updateOrderStatus,
+    deleteOrder,
+    type Order,
+    type DailyBill, Settlement,
+} from "@/lib/store"
 import { getItalyBillingDateFromDate } from "@/lib/billing"
 import { formatDateInAppTimeZone, formatDateTimeInAppTimeZone } from "@/lib/datetime"
 import * as XLSX from "xlsx"
@@ -307,7 +307,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
       return
     }
 
-    exportOrdersToExcel(result.orders, `清算账单_${result.settlement.id}.xlsx`)
+    exportOrdersToExcel(result.orders, `清算账单_${result.settlement.id}.xlsx`, result.settlement)
     alert(`已清算 ${result.orders.length} 单，生成账单 ${result.settlement.id}`)
     setShowSettlementModal(false)
     setSettlementInput("")
@@ -316,7 +316,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
   }
 
   // 导出相关数据
-  const buildExportData = (sourceOrders: Order[]) => {
+  const buildExportData = (sourceOrders: Order[], customSettlement?: Settlement) => {
     const orderDetails = sourceOrders.map(o => ({
       单号: o.order_no,
       日期: o.date,
@@ -352,16 +352,27 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
         })
       })
     })
-    const playerSummary = Array.from(playerSummaryMap.entries()).map(([name, data]) => ({
-      打手: name,
-      接单数: data.count,
-      总收入: data.total,
-      实际收入: Number((data.total * 0.97).toFixed(2))
-    })).sort((a, b) => b.总收入 - a.总收入)
+    const playerSummary = Array.from(playerSummaryMap.entries()).map(([name, data]) => {
+      const gross = data.total
+      const actual = Number((gross * 0.97).toFixed(2))
+      const marginDeduction = customSettlement?.margin_deductions?.[name] ?? 0
+      const finalPayout = Number((actual - marginDeduction).toFixed(2))
+
+      return {
+        打手: name,
+        接单数: data.count,
+        总收入: gross,
+        实际收入: actual,
+        押金欠款: marginDeduction,
+        实际应付: finalPayout,
+      }
+    }).sort((a, b) => b.总收入 - a.总收入)
 
     const totalAmount = sourceOrders.reduce((sum, o) => sum + Number(o.amount), 0)
     const totalPlayerIncome = playerSummary.reduce((sum, p) => sum + p.总收入, 0)
     const totalActualIncome = playerSummary.reduce((sum, p) => sum + p.实际收入, 0)
+    const totalMarginDeduction = playerSummary.reduce((sum, p) => sum + p.押金欠款, 0)
+    const totalFinalPayout = playerSummary.reduce((sum, p) => sum + p.实际应付, 0)
 
     return {
       orderDetails,
@@ -372,18 +383,20 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
         totalAmount,
         totalPlayerIncome,
         totalActualIncome,
+        totalMarginDeduction,
+        totalFinalPayout,
         platformIncome: totalAmount - totalPlayerIncome
       }
     }
   }
 
-  const exportOrdersToExcel = (sourceOrders: Order[], customFileName?: string) => {
+  const exportOrdersToExcel = (sourceOrders: Order[], customFileName?: string, customSettlement?: Settlement) => {
     if (sourceOrders.length === 0) {
       alert("没有可导出的订单")
       return
     }
 
-    const data = buildExportData(sourceOrders)
+    const data = buildExportData(sourceOrders, customSettlement)
     const wb = XLSX.utils.book_new()
 
     const ws1 = XLSX.utils.json_to_sheet(data.orderDetails)
@@ -412,8 +425,15 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
 
     const summaryWithTotal = [
       ...data.playerSummary,
-      { 打手: "---", 接单数: "---", 总收入: "---", 实际收入: "---" } as unknown as typeof data.playerSummary[0],
-      { 打手: "合计", 接单数: data.playerSummary.reduce((s, p) => s + p.接单数, 0), 总收入: data.stats.totalPlayerIncome, 实际收入: data.stats.totalActualIncome }
+      { 打手: "---", 接单数: "---", 总收入: "---", 实际收入: "---", 押金欠款: "---", 实际应付: "---" } as unknown as typeof data.playerSummary[0],
+      { 
+        打手: "合计", 
+        接单数: data.playerSummary.reduce((s, p) => s + p.接单数, 0), 
+        总收入: data.stats.totalPlayerIncome, 
+        实际收入: data.stats.totalActualIncome,
+        押金欠款: data.stats.totalMarginDeduction,
+        实际应付: data.stats.totalFinalPayout
+      }
     ]
     const ws3 = XLSX.utils.json_to_sheet(summaryWithTotal)
     ws3["!cols"] = [

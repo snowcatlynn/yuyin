@@ -68,6 +68,7 @@ export interface Settlement {
   total_amount: number
   total_player_income: number
   platform_income: number
+  margin_deductions?: Record<string, number>
 }
 
 export interface Player {

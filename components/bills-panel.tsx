@@ -80,15 +80,26 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
         })
       })
       const playerSummary = Array.from(playerSummaryMap.entries())
-        .map(([name, data]) => ({
-          打手: name,
-          接单数: data.count,
-          总收入: data.total,
-          实际收入: Number((data.total * 0.97).toFixed(2))
-        }))
+        .map(([name, data]) => {
+          const gross = data.total
+          const actual = Number((gross * 0.97).toFixed(2))
+          const marginDeduction = latestSettlement.margin_deductions?.[name] ?? 0
+          const finalPayout = Number((actual - marginDeduction).toFixed(2))
+
+          return {
+            打手: name,
+            接单数: data.count,
+            总收入: gross,
+            实际收入: actual,
+            押金欠款: marginDeduction,
+            实际应付: finalPayout,
+          }
+        })
         .sort((a, b) => b.总收入 - a.总收入)
 
       const totalActualIncome = playerSummary.reduce((sum, p) => sum + p.实际收入, 0)
+      const totalMarginDeduction = playerSummary.reduce((sum, p) => sum + p.押金欠款, 0)
+      const totalFinalPayout = playerSummary.reduce((sum, p) => sum + p.实际应付, 0)
 
       const wb = XLSX.utils.book_new()
 
@@ -102,16 +113,18 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
 
       const summaryWithTotal = [
         ...playerSummary,
-        { 打手: "---", 接单数: "---", 总收入: "---", 实际收入: "---" } as unknown as (typeof playerSummary)[0],
+        { 打手: "---", 接单数: "---", 总收入: "---", 实际收入: "---", 押金欠款: "---", 实际应付: "---" } as unknown as (typeof playerSummary)[0],
         {
           打手: "合计",
           接单数: playerSummary.reduce((s, p) => s + p.接单数, 0),
           总收入: latestSettlement.total_player_income,
-          实际收入: totalActualIncome
+          实际收入: totalActualIncome,
+          押金欠款: totalMarginDeduction,
+          实际应付: totalFinalPayout,
         },
       ]
       const ws3 = XLSX.utils.json_to_sheet(summaryWithTotal)
-      ws3["!cols"] = [{ wch: 12 }, { wch: 10 }, { wch: 12 }, { wch: 12 }]
+      ws3["!cols"] = [{ wch: 12 }, { wch: 10 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }]
       XLSX.utils.book_append_sheet(wb, ws3, "打手汇总")
 
       const d = new Date(latestSettlement.end_completed_at).toISOString().slice(0, 10)
