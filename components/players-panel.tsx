@@ -201,21 +201,56 @@ export function PlayersPanel({ onBack, currentUser }: PlayersPanelProps) {
     switch (rating) {
       case 1:
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-red-500/10 text-red-600 border border-red-500/20">
-            机密
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-zinc-500/10 text-zinc-600 border border-zinc-500/20">
+            机密(旧)
           </span>
         )
       case 2:
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-500/10 text-purple-600 border border-purple-500/20">
-            绝密
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-600 border border-indigo-500/20">
+            绝密(旧)
           </span>
         )
       case 3:
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-500/10 text-slate-600 border border-slate-500/20">
+            陪玩(旧)
+          </span>
+        )
+      case 4:
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 border border-amber-500/20 font-mono">
+            S
+          </span>
+        )
+      case 5:
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-red-500/10 text-red-600 border border-red-500/20 font-mono">
+            A
+          </span>
+        )
+      case 6:
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-purple-500/10 text-purple-600 border border-purple-500/20 font-mono">
+            B
+          </span>
+        )
+      case 7:
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-600 border border-blue-500/20 font-mono">
+            C
+          </span>
+        )
+      case 8:
+        return (
+          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 font-mono">
+            D
+          </span>
+        )
       default:
         return (
           <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-500/10 text-slate-600 border border-slate-500/20">
-            待定
+            陪玩(旧)
           </span>
         )
     }
@@ -557,9 +592,14 @@ export function PlayersPanel({ onBack, currentUser }: PlayersPanelProps) {
                     disabled={!currentUser?.permissions.canWritePlayerRating}
                     className="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <option value={3}>待定 (3)</option>
-                    <option value={1}>机密 (1)</option>
-                    <option value={2}>绝密 (2)</option>
+                    <option value={3}>陪玩(旧) (3)</option>
+                    <option value={1}>机密(旧) (1)</option>
+                    <option value={2}>绝密(旧) (2)</option>
+                    <option value={4}>S (4)</option>
+                    <option value={5}>A (5)</option>
+                    <option value={6}>B (6)</option>
+                    <option value={7}>C (7)</option>
+                    <option value={8}>D (8)</option>
                   </select>
                 </div>
 

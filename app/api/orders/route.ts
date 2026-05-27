@@ -163,11 +163,44 @@ export async function POST(request: Request) {
       )
     }
 
-    if (body.type === "绝密体验单" || body.type === "绝密正常单") {
-      const hasTopSecretPlayer = dbPlayers.some((p) => p.rating === 2)
-      if (!hasTopSecretPlayer) {
+    // Validate player rating tiers against order types
+    for (const player of dbPlayers) {
+      // 1. 陪玩(旧) (rating === 3) 只允许接 陪玩单
+      if (player.rating === 3) {
+        const isCompanionOrder = orderType?.code === "companion" || body.type === "陪玩单" || body.type.includes("陪玩")
+        if (!isCompanionOrder) {
+          return NextResponse.json(
+            { error: `打手 “${player.name}” 级别为陪玩(旧)，只允许接陪玩订单` },
+            { status: 400 }
+          )
+        }
+      }
+
+      // 2. 新的 C D (rating === 7 或 8) 只能接 机密/陪玩
+      if (player.rating === 7 || player.rating === 8) {
+        const isConfidentialOrCompanion = 
+          orderType?.code === "companion" || 
+          orderType?.code === "confidential-experience" || 
+          orderType?.code === "confidential-normal" ||
+          body.type.includes("陪玩") || 
+          body.type.includes("机密")
+        
+        if (!isConfidentialOrCompanion) {
+          const ratingLabel = player.rating === 7 ? "C" : "D"
+          return NextResponse.json(
+            { error: `打手 “${player.name}” 级别为 ${ratingLabel}，只能接机密或陪玩订单` },
+            { status: 400 }
+          )
+        }
+      }
+    }
+
+    // 3. 绝密订单中必须包含至少一名绝密级别 (绝密(旧)、S、A、B) 的打手
+    if (body.type === "绝密体验单" || body.type === "绝密正常单" || body.type.includes("绝密")) {
+      const hasPremiumPlayer = dbPlayers.some((p) => [2, 4, 5, 6].includes(p.rating))
+      if (!hasPremiumPlayer) {
         return NextResponse.json(
-          { error: `“${body.type}”订单中必须包含至少一名绝密级别的打手` },
+          { error: `“${body.type}”订单中必须包含至少一名绝密或更高评级(S/A/B)的打手` },
           { status: 400 }
         )
       }
