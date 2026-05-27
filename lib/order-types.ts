@@ -82,3 +82,25 @@ export interface Player {
   status: number | null
   free_of_margin: boolean
 }
+
+export interface UserPermissions {
+  canReadPlayers: boolean
+  canWritePlayers: boolean
+  canWritePlayerMargin: boolean
+  canWritePlayerRating: boolean
+  canWritePlayerStatus: boolean
+  canReadOrders: boolean
+  canWriteOrders: boolean
+  canReadBills: boolean
+  canWriteBills: boolean
+  canReadSettlements: boolean
+  canWriteSettlements: boolean
+  canReadTypes: boolean
+  canWriteTypes: boolean
+}
+
+export interface AdminUser {
+  username: string
+  displayName: string
+  permissions: UserPermissions
+}

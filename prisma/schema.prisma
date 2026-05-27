@@ -123,3 +123,33 @@ model Settlement {
   @@index([createdAt], map: "idx_settlements_created_at")
   @@map("settlements")
 }
+
+model User {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  username            String   @unique
+  displayName         String   @map("display_name")
+  passcode            String   @unique
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // Module permissions
+  canReadPlayers      Boolean  @default(false) @map("can_read_players")
+  canWritePlayers     Boolean  @default(false) @map("can_write_players")
+  canWritePlayerMargin Boolean @default(false) @map("can_write_player_margin")
+  canWritePlayerRating Boolean @default(false) @map("can_write_player_rating")
+  canWritePlayerStatus Boolean @default(false) @map("can_write_player_status")
+
+  canReadOrders       Boolean  @default(false) @map("can_read_orders")
+  canWriteOrders      Boolean  @default(false) @map("can_write_orders")
+
+  canReadBills        Boolean  @default(false) @map("can_read_bills")
+  canWriteBills       Boolean  @default(false) @map("can_write_bills")
+
+  canReadSettlements  Boolean  @default(false) @map("can_read_settlements")
+  canWriteSettlements Boolean  @default(false) @map("can_write_settlements")
+
+  canReadTypes        Boolean  @default(false) @map("can_read_types")
+  canWriteTypes       Boolean  @default(false) @map("can_write_types")
+
+  @@index([passcode], map: "idx_users_passcode")
+  @@map("users")
+}

@@ -3,6 +3,7 @@ import {
   getAdminSessionCookieName,
   getAdminSessionCookieOptions,
   verifyAdminSessionToken,
+  getAdminUserById,
 } from "@/lib/server/admin-auth"
 import { getRequestIP } from "@/lib/server/request-meta"
 
@@ -18,15 +19,42 @@ export async function GET(request: Request) {
     .slice(1)
     .join("=")
 
-  const ok = verifyAdminSessionToken(token)
-
-  console.info(`[admin-session] ip=${ip} result=${ok ? "allow" : "deny"}`)
-
-  if (!ok) {
+  const userId = verifyAdminSessionToken(token)
+  if (!userId) {
+    console.info(`[admin-session] ip=${ip} result=deny`)
     return NextResponse.json({ error: "未登录" }, { status: 401 })
   }
 
-  return NextResponse.json({ ok: true })
+  const user = await getAdminUserById(userId)
+  if (!user) {
+    console.info(`[admin-session] ip=${ip} result=deny_user_not_found`)
+    return NextResponse.json({ error: "用户不存在" }, { status: 401 })
+  }
+
+  console.info(`[admin-session] ip=${ip} username=${user.username} result=allow`)
+
+  return NextResponse.json({
+    ok: true,
+    user: {
+      username: user.username,
+      displayName: user.displayName,
+      permissions: {
+        canReadPlayers: user.canReadPlayers,
+        canWritePlayers: user.canWritePlayers,
+        canWritePlayerMargin: user.canWritePlayerMargin,
+        canWritePlayerRating: user.canWritePlayerRating,
+        canWritePlayerStatus: user.canWritePlayerStatus,
+        canReadOrders: user.canReadOrders,
+        canWriteOrders: user.canWriteOrders,
+        canReadBills: user.canReadBills,
+        canWriteBills: user.canWriteBills,
+        canReadSettlements: user.canReadSettlements,
+        canWriteSettlements: user.canWriteSettlements,
+        canReadTypes: user.canReadTypes,
+        canWriteTypes: user.canWriteTypes,
+      }
+    }
+  })
 }
 
 export async function DELETE(request: Request) {
@@ -40,4 +68,3 @@ export async function DELETE(request: Request) {
   })
   return response
 }
-

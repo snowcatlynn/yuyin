@@ -7,13 +7,43 @@ import {
   getDispatchSessionCookieName,
   hashDispatchSessionToken,
 } from "@/lib/server/dispatch-auth"
+import {
+  getAdminSessionCookieName,
+  verifyAdminSessionToken,
+  getAdminUserById,
+} from "@/lib/server/admin-auth"
 import { getRequestIP } from "@/lib/server/request-meta"
 import { checkRateLimit } from "@/lib/server/rate-limit"
 
 const ORDER_CREATE_LIMIT = 30
 const ORDER_CREATE_WINDOW_MS = 10 * 60 * 1000
 
-export async function GET() {
+function extractToken(cookieHeader: string | null, cookieName: string) {
+  return cookieHeader
+    ?.split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${cookieName}=`))
+    ?.split("=")
+    .slice(1)
+    .join("=")
+}
+
+export async function GET(request: Request) {
+  const token = extractToken(request.headers.get("cookie"), getAdminSessionCookieName())
+  const userId = verifyAdminSessionToken(token)
+  if (!userId) {
+    return NextResponse.json({ error: "未登录或会话已失效" }, { status: 401 })
+  }
+
+  const user = await getAdminUserById(userId)
+  if (!user) {
+    return NextResponse.json({ error: "用户不存在" }, { status: 401 })
+  }
+
+  if (!user.canReadOrders) {
+    return NextResponse.json({ error: "无权限查看订单列表" }, { status: 403 })
+  }
+
   try {
     const orders = await prisma.order.findMany({
       where: { isDeleted: false },

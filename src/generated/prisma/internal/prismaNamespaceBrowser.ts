@@ -57,7 +57,8 @@ export const ModelName = {
   DispatchSession: 'DispatchSession',
   OrderAudit: 'OrderAudit',
   DailyBill: 'DailyBill',
-  Settlement: 'Settlement'
+  Settlement: 'Settlement',
+  User: 'User'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -179,10 +180,35 @@ export const SettlementScalarFieldEnum = {
   orderCount: 'orderCount',
   totalAmount: 'totalAmount',
   totalPlayerIncome: 'totalPlayerIncome',
-  platformIncome: 'platformIncome'
+  platformIncome: 'platformIncome',
+  marginDeductions: 'marginDeductions'
 } as const
 
 export type SettlementScalarFieldEnum = (typeof SettlementScalarFieldEnum)[keyof typeof SettlementScalarFieldEnum]
+
+
+export const UserScalarFieldEnum = {
+  id: 'id',
+  username: 'username',
+  displayName: 'displayName',
+  passcode: 'passcode',
+  createdAt: 'createdAt',
+  canReadPlayers: 'canReadPlayers',
+  canWritePlayers: 'canWritePlayers',
+  canWritePlayerMargin: 'canWritePlayerMargin',
+  canWritePlayerRating: 'canWritePlayerRating',
+  canWritePlayerStatus: 'canWritePlayerStatus',
+  canReadOrders: 'canReadOrders',
+  canWriteOrders: 'canWriteOrders',
+  canReadBills: 'canReadBills',
+  canWriteBills: 'canWriteBills',
+  canReadSettlements: 'canReadSettlements',
+  canWriteSettlements: 'canWriteSettlements',
+  canReadTypes: 'canReadTypes',
+  canWriteTypes: 'canWriteTypes'
+} as const
+
+export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -198,6 +224,14 @@ export const JsonNullValueInput = {
 } as const
 
 export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
 
 
 export const QueryMode = {

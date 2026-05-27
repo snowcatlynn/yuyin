@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma"
 import {
   getAdminSessionCookieName,
   verifyAdminSessionToken,
+  getAdminUserById,
 } from "@/lib/server/admin-auth"
 
 export const dynamic = 'force-dynamic'
@@ -34,8 +35,18 @@ function extractToken(cookieHeader: string | null, cookieName: string) {
 
 export async function POST(request: Request) {
   const token = extractToken(request.headers.get("cookie"), getAdminSessionCookieName())
-  if (!verifyAdminSessionToken(token)) {
+  const userId = verifyAdminSessionToken(token)
+  if (!userId) {
     return NextResponse.json({ error: "未登录或会话已失效" }, { status: 401 })
+  }
+
+  const user = await getAdminUserById(userId)
+  if (!user) {
+    return NextResponse.json({ error: "用户不存在" }, { status: 401 })
+  }
+
+  if (!user.canWriteSettlements) {
+    return NextResponse.json({ error: "无权限执行结算操作" }, { status: 403 })
   }
 
   const settlementClient = (prisma as unknown as { settlement?: SettlementClient }).settlement
@@ -108,7 +119,7 @@ export async function POST(request: Request) {
 
     const settlement = await (tx as unknown as { settlement: SettlementClient }).settlement.create({
       data: {
-        createdBy: ADMIN_NAME,
+        createdBy: user.username,
         startCompletedAt,
         endCompletedAt,
         orderCount: orders.length,
@@ -124,7 +135,7 @@ export async function POST(request: Request) {
       data: {
         settlementId: settlement.id,
         settledAt,
-        settledBy: ADMIN_NAME,
+        settledBy: user.username,
       },
     })
 

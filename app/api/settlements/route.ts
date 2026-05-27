@@ -4,11 +4,10 @@ import { toOrderDTO } from "@/lib/server/order-mapper"
 import {
   getAdminSessionCookieName,
   verifyAdminSessionToken,
+  getAdminUserById,
 } from "@/lib/server/admin-auth"
 
 export const dynamic = 'force-dynamic'
-
-const ADMIN_NAME = process.env.ADMIN_NAME || "admin"
 
 type SettlementRecord = {
   id: string
@@ -20,7 +19,7 @@ type SettlementRecord = {
   totalAmount: number
   totalPlayerIncome: number
   platformIncome: number
-  marginDeductions?: Record<string, number> | null
+  marginDeductions?: unknown
 }
 
 type SettlementClient = {
@@ -33,7 +32,7 @@ type SettlementClient = {
     totalAmount: number
     totalPlayerIncome: number
     platformIncome: number
-    marginDeductions?: Record<string, number> | null
+    marginDeductions?: unknown
   } }) => Promise<SettlementRecord>
 }
 
@@ -66,8 +65,18 @@ function toSettlementDTO(settlement: SettlementRecord) {
 
 export async function GET(request: Request) {
   const token = extractToken(request.headers.get("cookie"), getAdminSessionCookieName())
-  if (!verifyAdminSessionToken(token)) {
+  const userId = verifyAdminSessionToken(token)
+  if (!userId) {
     return NextResponse.json({ error: "未登录或会话已失效" }, { status: 401 })
+  }
+
+  const user = await getAdminUserById(userId)
+  if (!user) {
+    return NextResponse.json({ error: "用户不存在" }, { status: 401 })
+  }
+
+  if (!user.canReadSettlements) {
+    return NextResponse.json({ error: "无权限查看清算记录" }, { status: 403 })
   }
 
   if (!settlementClient) {
@@ -83,8 +92,18 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const token = extractToken(request.headers.get("cookie"), getAdminSessionCookieName())
-  if (!verifyAdminSessionToken(token)) {
+  const userId = verifyAdminSessionToken(token)
+  if (!userId) {
     return NextResponse.json({ error: "未登录或会话已失效" }, { status: 401 })
+  }
+
+  const user = await getAdminUserById(userId)
+  if (!user) {
+    return NextResponse.json({ error: "用户不存在" }, { status: 401 })
+  }
+
+  if (!user.canWriteSettlements) {
+    return NextResponse.json({ error: "无权限创建清算" }, { status: 403 })
   }
 
   if (!settlementClient) {
@@ -175,7 +194,7 @@ export async function POST(request: Request) {
 
     const settlement = await (tx as unknown as { settlement: SettlementClient }).settlement.create({
       data: {
-        createdBy: ADMIN_NAME,
+        createdBy: user.username,
         startCompletedAt,
         endCompletedAt,
         orderCount: orders.length,
@@ -191,7 +210,7 @@ export async function POST(request: Request) {
       data: {
         settlementId: settlement.id,
         settledAt,
-        settledBy: ADMIN_NAME,
+        settledBy: user.username,
       },
     })
 

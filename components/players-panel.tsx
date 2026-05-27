@@ -19,14 +19,16 @@ import {
   updatePlayerAdmin,
   type Player
 } from "@/lib/store"
+import { type AdminUser } from "@/lib/order-types"
 
 interface PlayersPanelProps {
   onBack: () => void
+  currentUser?: AdminUser
 }
 
 type FilterTab = "all" | "active" | "inactive" | "margin_owed" | "status_complaint" | "status_retest" | "status_margin" | "status_other"
 
-export function PlayersPanel({ onBack }: PlayersPanelProps) {
+export function PlayersPanel({ onBack, currentUser }: PlayersPanelProps) {
   const [players, setPlayers] = useState<Player[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [search, setSearch] = useState("")
@@ -50,6 +52,12 @@ export function PlayersPanel({ onBack }: PlayersPanelProps) {
   const [newPlayerName, setNewPlayerName] = useState("")
   const [isAdding, setIsAdding] = useState(false)
   const [addError, setAddError] = useState("")
+
+  const hasAnyWritePermission = useMemo(() => {
+    if (!currentUser) return false
+    const { canWritePlayers, canWritePlayerMargin, canWritePlayerRating, canWritePlayerStatus } = currentUser.permissions
+    return !!(canWritePlayers || canWritePlayerMargin || canWritePlayerRating || canWritePlayerStatus)
+  }, [currentUser])
 
   const loadPlayers = useCallback(async (silent = false) => {
     if (!silent) setIsLoading(true)
@@ -266,17 +274,19 @@ export function PlayersPanel({ onBack }: PlayersPanelProps) {
           >
             <RefreshCw className={`w-5 h-5 ${refreshing ? "animate-spin text-primary" : "text-muted-foreground"}`} />
           </button>
-          <button
-            onClick={() => {
-              setNewPlayerName("")
-              setAddError("")
-              setShowAddModal(true)
-            }}
-            className="flex items-center gap-1.5 px-3 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors shadow-sm"
-          >
-            <UserPlus className="w-4 h-4" />
-            添加打手
-          </button>
+          {currentUser?.permissions.canWritePlayers && (
+            <button
+              onClick={() => {
+                setNewPlayerName("")
+                setAddError("")
+                setShowAddModal(true)
+              }}
+              className="flex items-center gap-1.5 px-3 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors shadow-sm"
+            >
+              <UserPlus className="w-4 h-4" />
+              添加打手
+            </button>
+          )}
         </div>
       </header>
 
@@ -413,7 +423,7 @@ export function PlayersPanel({ onBack }: PlayersPanelProps) {
                     className="flex items-center gap-1 text-xs text-primary hover:text-primary/80 font-medium px-3 py-1.5 rounded-lg hover:bg-primary/5 transition-colors border border-primary/20"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
-                    编辑设置
+                    {hasAnyWritePermission ? "编辑设置" : "查看设置"}
                   </button>
                 </div>
               </div>
@@ -479,6 +489,7 @@ export function PlayersPanel({ onBack }: PlayersPanelProps) {
                   value={editForm.name}
                   onChange={(e) => setEditForm(prev => ({ ...prev, name: e.target.value }))}
                   placeholder="打手姓名"
+                  disabled={!currentUser?.permissions.canWritePlayers}
                 />
               </div>
 
@@ -495,7 +506,8 @@ export function PlayersPanel({ onBack }: PlayersPanelProps) {
                     type="checkbox"
                     checked={editForm.is_active}
                     onChange={(e) => setEditForm(prev => ({ ...prev, is_active: e.target.checked }))}
-                    className="w-9 h-5 rounded-full bg-input appearance-none relative cursor-pointer checked:bg-primary transition-colors before:content-[''] before:absolute before:size-4 before:rounded-full before:bg-background before:top-0.5 before:left-0.5 checked:before:translate-x-4 before:transition-transform"
+                    disabled={!currentUser?.permissions.canWritePlayers}
+                    className="w-9 h-5 rounded-full bg-input appearance-none relative cursor-pointer checked:bg-primary transition-colors before:content-[''] before:absolute before:size-4 before:rounded-full before:bg-background before:top-0.5 before:left-0.5 checked:before:translate-x-4 before:transition-transform disabled:opacity-50 disabled:cursor-not-allowed"
                   />
                 </div>
 
@@ -510,7 +522,8 @@ export function PlayersPanel({ onBack }: PlayersPanelProps) {
                     type="checkbox"
                     checked={editForm.margin_paid}
                     onChange={(e) => setEditForm(prev => ({ ...prev, margin_paid: e.target.checked }))}
-                    className="w-9 h-5 rounded-full bg-input appearance-none relative cursor-pointer checked:bg-primary transition-colors before:content-[''] before:absolute before:size-4 before:rounded-full before:bg-background before:top-0.5 before:left-0.5 checked:before:translate-x-4 before:transition-transform"
+                    disabled={!currentUser?.permissions.canWritePlayerMargin}
+                    className="w-9 h-5 rounded-full bg-input appearance-none relative cursor-pointer checked:bg-primary transition-colors before:content-[''] before:absolute before:size-4 before:rounded-full before:bg-background before:top-0.5 before:left-0.5 checked:before:translate-x-4 before:transition-transform disabled:opacity-50 disabled:cursor-not-allowed"
                   />
                 </div>
               </div>
@@ -528,6 +541,7 @@ export function PlayersPanel({ onBack }: PlayersPanelProps) {
                     onChange={(e) => setEditForm(prev => ({ ...prev, margin_owed: e.target.value }))}
                     className="pl-7"
                     placeholder="0.00"
+                    disabled={!currentUser?.permissions.canWritePlayerMargin}
                   />
                 </div>
               </div>
@@ -540,7 +554,8 @@ export function PlayersPanel({ onBack }: PlayersPanelProps) {
                   <select
                     value={editForm.rating}
                     onChange={(e) => setEditForm(prev => ({ ...prev, rating: Number(e.target.value) }))}
-                    className="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    disabled={!currentUser?.permissions.canWritePlayerRating}
+                    className="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <option value={3}>待定 (3)</option>
                     <option value={1}>机密 (1)</option>
@@ -557,7 +572,8 @@ export function PlayersPanel({ onBack }: PlayersPanelProps) {
                       const val = e.target.value
                       setEditForm(prev => ({ ...prev, status: val === "null" ? "null" : Number(val) }))
                     }}
-                    className="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    disabled={!currentUser?.permissions.canWritePlayerStatus}
+                    className="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <option value="null">无</option>
                     <option value={1}>客诉 (1)</option>
@@ -571,19 +587,30 @@ export function PlayersPanel({ onBack }: PlayersPanelProps) {
               {editError && <p className="text-sm text-rose-600 font-medium">{editError}</p>}
             </div>
             <div className="px-6 py-4 border-t border-border flex gap-3">
-              <button
-                onClick={() => setEditingPlayer(null)}
-                className="flex-1 py-2.5 text-sm font-medium rounded-xl border border-border hover:bg-muted transition-colors"
-              >
-                取消
-              </button>
-              <button
-                onClick={handleSavePlayer}
-                disabled={isSaving}
-                className="flex-1 py-2.5 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
-              >
-                {isSaving ? "保存中..." : "保存修改"}
-              </button>
+              {hasAnyWritePermission ? (
+                <>
+                  <button
+                    onClick={() => setEditingPlayer(null)}
+                    className="flex-1 py-2.5 text-sm font-medium rounded-xl border border-border hover:bg-muted transition-colors"
+                  >
+                    取消
+                  </button>
+                  <button
+                    onClick={handleSavePlayer}
+                    disabled={isSaving}
+                    className="flex-1 py-2.5 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
+                  >
+                    {isSaving ? "保存中..." : "保存修改"}
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={() => setEditingPlayer(null)}
+                  className="w-full py-2.5 text-sm font-medium rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+                >
+                  关闭
+                </button>
+              )}
             </div>
           </div>
         </div>

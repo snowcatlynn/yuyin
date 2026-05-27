@@ -23,6 +23,8 @@ import * as XLSX from "xlsx"
 import { BillsPanel } from "@/components/bills-panel"
 import { PlayersPanel } from "@/components/players-panel"
 
+import { type AdminUser } from "@/lib/order-types"
+
 interface AdminPanelProps {
   onBack: () => void
 }
@@ -32,6 +34,8 @@ type StatsRange = "since_last" | "1" | "3" | "7"
 type SettlementInputMode = "order_no" | "order_id"
 
 export function AdminPanel({ onBack }: AdminPanelProps) {
+  const [currentUser, setCurrentUser] = useState<AdminUser | null>(null)
+  const [isLoadingUser, setIsLoadingUser] = useState(true)
   const [showBills, setShowBills] = useState(false)
   const [showPlayers, setShowPlayers] = useState(false)
   const [orders, setOrders] = useState<Order[]>([])
@@ -66,42 +70,88 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
   const [isCreatingSettlement, setIsCreatingSettlement] = useState(false)
   const todayBillingDate = getItalyBillingDateFromDate(new Date())
 
+  // Load user session on mount
+  useEffect(() => {
+    async function loadSession() {
+      try {
+        const res = await fetch("/api/auth/admin-session", { cache: "no-store" })
+        if (res.ok) {
+          const data = await res.json()
+          if (data.ok && data.user) {
+            setCurrentUser(data.user)
+          } else {
+            onBack()
+          }
+        } else {
+          onBack()
+        }
+      } catch (err) {
+        console.error("Failed to load session", err)
+        onBack()
+      } finally {
+        setIsLoadingUser(false)
+      }
+    }
+    loadSession()
+  }, [onBack])
+
   const refreshOrders = useCallback(async () => {
+    if (currentUser && !currentUser.permissions.canReadOrders) {
+      setOrders([])
+      setIsLoading(false)
+      return
+    }
     const data = await getOrders()
     setOrders(data)
     setIsLoading(false)
-  }, [])
+  }, [currentUser])
 
   useEffect(() => {
-    refreshOrders()
-  }, [refreshOrders])
+    if (!isLoadingUser) {
+      refreshOrders()
+    }
+  }, [refreshOrders, isLoadingUser])
 
   const refreshDailyBills = useCallback(async () => {
+    if (currentUser && !currentUser.permissions.canReadBills) {
+      setDailyBills([])
+      setIsLoadingDailyBills(false)
+      return
+    }
     const data = await getDailyBills()
     setDailyBills(data)
     setIsLoadingDailyBills(false)
-  }, [])
+  }, [currentUser])
 
   useEffect(() => {
-    refreshDailyBills()
-  }, [refreshDailyBills])
+    if (!isLoadingUser) {
+      refreshDailyBills()
+    }
+  }, [refreshDailyBills, isLoadingUser])
 
   const refreshSettlements = useCallback(async () => {
+    if (currentUser && !currentUser.permissions.canReadSettlements) {
+      setLastSettlementEnd(null)
+      setIsLoadingSettlements(false)
+      return
+    }
     const data = await getSettlements()
     setLastSettlementEnd(data[0]?.end_completed_at ?? null)
     setIsLoadingSettlements(false)
-  }, [])
+  }, [currentUser])
 
   useEffect(() => {
-    refreshSettlements()
-  }, [refreshSettlements])
+    if (!isLoadingUser) {
+      refreshSettlements()
+    }
+  }, [refreshSettlements, isLoadingUser])
 
   // 获取导出日期的订单
   useEffect(() => {
-    if (showExportModal) {
+    if (showExportModal && currentUser?.permissions.canReadOrders) {
       getCompletedOrdersByDate(exportDate).then(setExportOrders)
     }
-  }, [showExportModal, exportDate])
+  }, [showExportModal, exportDate, currentUser])
 
   const handleStatusChange = async (orderNo: string, status: Order["status"]) => {
     await updateOrderStatus(orderNo, status)
@@ -491,7 +541,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
     return formatDateInAppTimeZone(dateStr)
   }
 
-  if (isLoading) {
+  if (isLoading || isLoadingUser) {
     return (
       <div className="min-h-dvh flex items-center justify-center">
         <div className="w-8 h-8 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
@@ -499,11 +549,11 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
     )
   }
 
-  if (showPlayers) {
-    return <PlayersPanel onBack={() => setShowPlayers(false)} />
+  if (showPlayers && currentUser?.permissions.canReadPlayers) {
+    return <PlayersPanel onBack={() => setShowPlayers(false)} currentUser={currentUser} />
   }
 
-  if (showBills) {
+  if (showBills && currentUser?.permissions.canReadBills) {
     return <BillsPanel onBack={() => setShowBills(false)} />
   }
 
@@ -518,25 +568,31 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
           <h1 className="text-lg font-semibold">管理</h1>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => setShowPlayers(true)}
-            className="flex items-center gap-2 px-3 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:bg-secondary/80 transition-colors"
-          >
-            打手管理
-          </button>
-          <button
-            onClick={() => setShowBills(true)}
-            className="flex items-center gap-2 px-3 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:bg-secondary/80 transition-colors"
-          >
-            账单记录
-          </button>
-          <button
-            onClick={() => setShowExportModal(true)}
-            className="flex items-center gap-2 px-3 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            手动导出
-          </button>
+          {currentUser?.permissions.canReadPlayers && (
+            <button
+              onClick={() => setShowPlayers(true)}
+              className="flex items-center gap-2 px-3 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:bg-secondary/80 transition-colors"
+            >
+              打手管理
+            </button>
+          )}
+          {currentUser?.permissions.canReadBills && (
+            <button
+              onClick={() => setShowBills(true)}
+              className="flex items-center gap-2 px-3 py-2 bg-secondary text-secondary-foreground rounded-lg text-sm font-medium hover:bg-secondary/80 transition-colors"
+            >
+              账单记录
+            </button>
+          )}
+          {currentUser?.permissions.canReadSettlements && (
+            <button
+              onClick={() => setShowExportModal(true)}
+              className="flex items-center gap-2 px-3 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              手动导出
+            </button>
+          )}
         </div>
       </header>
 
@@ -692,7 +748,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
                </div>
 
                {/* Card Actions */}
-               {order.status === "pending" && (
+               {currentUser?.permissions.canWriteOrders && order.status === "pending" && (
                  <div className="px-4 py-3 border-t border-border flex gap-2">
                    <button
                      onClick={() => handleStatusChange(order.order_no, "completed")}
@@ -708,7 +764,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
                    </button>
                  </div>
                )}
-               {order.status !== "completed" && (
+               {currentUser?.permissions.canWriteOrders && order.status !== "completed" && (
                  <div className="px-4 py-3 border-t border-border flex gap-2">
                    <button
                      onClick={() => handleEditOrder(order)}

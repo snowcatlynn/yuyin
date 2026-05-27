@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "crypto"
+import { prisma } from "@/lib/prisma"
 
 const SESSION_COOKIE_NAME = "admin_session"
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12
@@ -17,34 +18,35 @@ function safeEqual(a: string, b: string) {
   return left.length === right.length && timingSafeEqual(left, right)
 }
 
-export function verifyAdminPassword(password: string) {
-  const expected = process.env.ADMIN_PASSWORD || ""
-  return Boolean(expected) && password === expected
-}
-
-export function createAdminSessionToken() {
+export function createAdminSessionToken(userId: string) {
   const issuedAt = Date.now().toString()
-  const payload = `admin.${issuedAt}`
+  const payload = `admin.${userId}.${issuedAt}`
   const signature = sign(payload)
   return `${payload}.${signature}`
 }
 
-export function verifyAdminSessionToken(token: string | undefined | null): boolean {
-  if (!token) return false
+export function verifyAdminSessionToken(token: string | undefined | null): string | null {
+  if (!token) return null
 
   const parts = token.split(".")
-  if (parts.length !== 3) return false
+  if (parts.length !== 4) return null
 
-  const [role, issuedAt, signature] = parts
-  if (role !== "admin" || !issuedAt || !signature) return false
+  const [role, userId, issuedAt, signature] = parts
+  if (role !== "admin" || !userId || !issuedAt || !signature) return null
 
-  const expectedSignature = sign(`${role}.${issuedAt}`)
-  if (!safeEqual(signature, expectedSignature)) return false
+  const expectedSignature = sign(`${role}.${userId}.${issuedAt}`)
+  if (!safeEqual(signature, expectedSignature)) return null
 
   const age = Date.now() - Number(issuedAt)
-  if (!Number.isFinite(age) || age < 0 || age > SESSION_TTL_MS) return false
+  if (!Number.isFinite(age) || age < 0 || age > SESSION_TTL_MS) return null
 
-  return true
+  return userId
+}
+
+export async function getAdminUserById(userId: string) {
+  return prisma.user.findUnique({
+    where: { id: userId },
+  })
 }
 
 export function getAdminSessionCookieOptions() {
@@ -60,4 +62,3 @@ export function getAdminSessionCookieOptions() {
 export function getAdminSessionCookieName() {
   return SESSION_COOKIE_NAME
 }
-

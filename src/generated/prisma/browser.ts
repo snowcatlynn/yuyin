@@ -52,3 +52,8 @@ export type DailyBill = Prisma.DailyBillModel
  * 
  */
 export type Settlement = Prisma.SettlementModel
+/**
+ * Model User
+ * 
+ */
+export type User = Prisma.UserModel

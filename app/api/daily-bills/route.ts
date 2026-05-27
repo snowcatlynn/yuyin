@@ -5,6 +5,7 @@ import { parseDateOnly } from "@/lib/server/order-mapper"
 import {
   getAdminSessionCookieName,
   verifyAdminSessionToken,
+  getAdminUserById,
 } from "@/lib/server/admin-auth"
 
 export const dynamic = 'force-dynamic'
@@ -82,8 +83,18 @@ function toDailyBillDTO(bill: {
 
 export async function GET(request: Request) {
   const token = extractToken(request.headers.get("cookie"), getAdminSessionCookieName())
-  if (!verifyAdminSessionToken(token)) {
+  const userId = verifyAdminSessionToken(token)
+  if (!userId) {
     return NextResponse.json({ error: "未登录或会话已失效" }, { status: 401 })
+  }
+
+  const user = await getAdminUserById(userId)
+  if (!user) {
+    return NextResponse.json({ error: "用户不存在" }, { status: 401 })
+  }
+
+  if (!user.canReadBills) {
+    return NextResponse.json({ error: "无权限查看账单记录" }, { status: 403 })
   }
 
   const orders = await prisma.order.findMany({
@@ -170,8 +181,18 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const token = extractToken(request.headers.get("cookie"), getAdminSessionCookieName())
-  if (!verifyAdminSessionToken(token)) {
+  const userId = verifyAdminSessionToken(token)
+  if (!userId) {
     return NextResponse.json({ error: "未登录或会话已失效" }, { status: 401 })
+  }
+
+  const user = await getAdminUserById(userId)
+  if (!user) {
+    return NextResponse.json({ error: "用户不存在" }, { status: 401 })
+  }
+
+  if (!user.canWriteBills) {
+    return NextResponse.json({ error: "无权限管理账单记录" }, { status: 403 })
   }
 
   const payload = (await request.json()) as { date?: string }
@@ -229,7 +250,7 @@ export async function POST(request: Request) {
       totalAmount,
       totalPlayerIncome,
       platformIncome,
-      addedBy: ADMIN_NAME,
+      addedBy: user.username,
     },
   })
 

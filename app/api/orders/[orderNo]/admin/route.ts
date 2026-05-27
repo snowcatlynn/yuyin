@@ -4,6 +4,7 @@ import { getRequestIP } from "@/lib/server/request-meta"
 import {
   getAdminSessionCookieName,
   verifyAdminSessionToken,
+  getAdminUserById,
 } from "@/lib/server/admin-auth"
 
 export const dynamic = 'force-dynamic'
@@ -45,8 +46,18 @@ export async function PATCH(request: Request, context: { params: Promise<{ order
   const { orderNo } = await context.params
   const token = extractToken(request.headers.get("cookie"), getAdminSessionCookieName())
 
-  if (!verifyAdminSessionToken(token)) {
+  const userId = verifyAdminSessionToken(token)
+  if (!userId) {
     return NextResponse.json({ error: "未登录或会话已失效" }, { status: 401 })
+  }
+
+  const user = await getAdminUserById(userId)
+  if (!user) {
+    return NextResponse.json({ error: "用户不存在" }, { status: 401 })
+  }
+
+  if (!user.canWriteOrders) {
+    return NextResponse.json({ error: "无权限修改订单" }, { status: 403 })
   }
 
   const payload = (await request.json()) as UpdateOrderPayload
@@ -172,7 +183,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ order
     await tx.orderAudit.create({
       data: {
         orderId: order.id,
-        actor: process.env.ADMIN_NAME || "admin",
+        actor: user.username,
         changes: changes as unknown as object,
       },
     })
@@ -180,7 +191,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ order
     return result
   })
 
-  console.info(`[orders:admin-edit] ip=${ip} order_no=${orderNo}`)
+  console.info(`[orders:admin-edit] ip=${ip} order_no=${orderNo} actor=${user.username}`)
 
   return NextResponse.json({ ok: true, order: updated })
 }
@@ -190,8 +201,18 @@ export async function DELETE(request: Request, context: { params: Promise<{ orde
   const { orderNo } = await context.params
   const token = extractToken(request.headers.get("cookie"), getAdminSessionCookieName())
 
-  if (!verifyAdminSessionToken(token)) {
+  const userId = verifyAdminSessionToken(token)
+  if (!userId) {
     return NextResponse.json({ error: "未登录或会话已失效" }, { status: 401 })
+  }
+
+  const user = await getAdminUserById(userId)
+  if (!user) {
+    return NextResponse.json({ error: "用户不存在" }, { status: 401 })
+  }
+
+  if (!user.canWriteOrders) {
+    return NextResponse.json({ error: "无权限删除订单" }, { status: 403 })
   }
 
   const order = await prisma.order.findUnique({ where: { orderNo } })
@@ -212,12 +233,12 @@ export async function DELETE(request: Request, context: { params: Promise<{ orde
   await prisma.orderAudit.create({
     data: {
       orderId: order.id,
-      actor: process.env.ADMIN_NAME || "admin",
+      actor: user.username,
       changes: { action: "delete_order", ip },
     },
   })
 
-  console.info(`[orders:admin-delete] ip=${ip} order_no=${orderNo}`)
+  console.info(`[orders:admin-delete] ip=${ip} order_no=${orderNo} actor=${user.username}`)
 
   return NextResponse.json({ ok: true })
 }

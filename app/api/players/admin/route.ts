@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { toPlayerDTO } from "@/lib/server/player-mapper"
-import { getAdminSessionCookieName, verifyAdminSessionToken } from "@/lib/server/admin-auth"
+import { getAdminSessionCookieName, verifyAdminSessionToken, getAdminUserById } from "@/lib/server/admin-auth"
 import { getRequestIP } from "@/lib/server/request-meta"
 
 export const dynamic = 'force-dynamic'
@@ -16,11 +16,21 @@ function extractToken(cookieHeader: string | null, cookieName: string) {
     .join("=")
 }
 
-// GET all players (admin only)
+// GET all players (admin only with canReadPlayers claim)
 export async function GET(request: Request) {
   const token = extractToken(request.headers.get("cookie"), getAdminSessionCookieName())
-  if (!verifyAdminSessionToken(token)) {
+  const userId = verifyAdminSessionToken(token)
+  if (!userId) {
     return NextResponse.json({ error: "未登录或会话已失效" }, { status: 401 })
+  }
+
+  const user = await getAdminUserById(userId)
+  if (!user) {
+    return NextResponse.json({ error: "用户不存在" }, { status: 401 })
+  }
+
+  if (!user.canReadPlayers) {
+    return NextResponse.json({ error: "无权限查看打手信息" }, { status: 403 })
   }
 
   try {
@@ -35,12 +45,22 @@ export async function GET(request: Request) {
   }
 }
 
-// POST create a player manually (admin only)
+// POST create a player manually (admin only with canWritePlayers claim)
 export async function POST(request: Request) {
   const ip = getRequestIP(request)
   const token = extractToken(request.headers.get("cookie"), getAdminSessionCookieName())
-  if (!verifyAdminSessionToken(token)) {
+  const userId = verifyAdminSessionToken(token)
+  if (!userId) {
     return NextResponse.json({ error: "未登录或会话已失效" }, { status: 401 })
+  }
+
+  const user = await getAdminUserById(userId)
+  if (!user) {
+    return NextResponse.json({ error: "用户不存在" }, { status: 401 })
+  }
+
+  if (!user.canWritePlayers) {
+    return NextResponse.json({ error: "无权限添加打手" }, { status: 403 })
   }
 
   try {
@@ -63,7 +83,7 @@ export async function POST(request: Request) {
       data: { name },
     })
 
-    console.info(`[players:admin-create] ip=${ip} name=${name}`)
+    console.info(`[players:admin-create] ip=${ip} name=${name} actor=${user.username}`)
     return NextResponse.json(toPlayerDTO(newPlayer))
   } catch (error) {
     console.error("Failed to create player by admin:", error)
@@ -71,12 +91,18 @@ export async function POST(request: Request) {
   }
 }
 
-// PATCH update a player (admin only)
+// PATCH update a player (admin only with granular claims)
 export async function PATCH(request: Request) {
   const ip = getRequestIP(request)
   const token = extractToken(request.headers.get("cookie"), getAdminSessionCookieName())
-  if (!verifyAdminSessionToken(token)) {
+  const userId = verifyAdminSessionToken(token)
+  if (!userId) {
     return NextResponse.json({ error: "未登录或会话已失效" }, { status: 401 })
+  }
+
+  const user = await getAdminUserById(userId)
+  if (!user) {
+    return NextResponse.json({ error: "用户不存在" }, { status: 401 })
   }
 
   try {
@@ -95,6 +121,28 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "打手不存在" }, { status: 404 })
     }
 
+    // 1. Granular permission checks for fields being modified
+    const hasNameOrActive = (typeof body.name !== "undefined" && body.name?.trim() !== player.name) || 
+                            (typeof body.is_active !== "undefined" && body.is_active !== player.isActive)
+    const hasMargin = (typeof body.margin_paid !== "undefined" && body.margin_paid !== player.marginPaid) || 
+                      (typeof body.margin_owed !== "undefined" && Number(body.margin_owed) !== Number(player.marginOwed))
+    const hasRating = (typeof body.rating !== "undefined" && body.rating !== player.rating)
+    const hasStatus = (typeof body.status !== "undefined" && body.status !== player.status)
+
+    if (hasNameOrActive && !user.canWritePlayers) {
+      return NextResponse.json({ error: "无权限修改打手姓名或启用状态" }, { status: 403 })
+    }
+    if (hasMargin && !user.canWritePlayerMargin) {
+      return NextResponse.json({ error: "无权限修改打手押金/欠款信息" }, { status: 403 })
+    }
+    if (hasRating && !user.canWritePlayerRating) {
+      return NextResponse.json({ error: "无权限修改打手等级定级" }, { status: 403 })
+    }
+    if (hasStatus && !user.canWritePlayerStatus) {
+      return NextResponse.json({ error: "无权限修改打手客诉/异常状态" }, { status: 403 })
+    }
+
+    // 2. Build updates object
     const updates: Record<string, unknown> = {}
 
     if (typeof body.name === "string" && body.name.trim()) {
@@ -143,7 +191,7 @@ export async function PATCH(request: Request) {
       data: updates,
     })
 
-    console.info(`[players:admin-update] ip=${ip} id=${id} updates=${JSON.stringify(updates)}`)
+    console.info(`[players:admin-update] ip=${ip} id=${id} updates=${JSON.stringify(updates)} actor=${user.username}`)
     return NextResponse.json(toPlayerDTO(updatedPlayer))
   } catch (error) {
     console.error("Failed to update player:", error)

@@ -74,6 +74,7 @@ export type SettlementCountAggregateOutputType = {
   totalAmount: number
   totalPlayerIncome: number
   platformIncome: number
+  marginDeductions: number
   _all: number
 }
 
@@ -126,6 +127,7 @@ export type SettlementCountAggregateInputType = {
   totalAmount?: true
   totalPlayerIncome?: true
   platformIncome?: true
+  marginDeductions?: true
   _all?: true
 }
 
@@ -225,6 +227,7 @@ export type SettlementGroupByOutputType = {
   totalAmount: runtime.Decimal
   totalPlayerIncome: runtime.Decimal
   platformIncome: runtime.Decimal
+  marginDeductions: runtime.JsonValue | null
   _count: SettlementCountAggregateOutputType | null
   _avg: SettlementAvgAggregateOutputType | null
   _sum: SettlementSumAggregateOutputType | null
@@ -260,6 +263,7 @@ export type SettlementWhereInput = {
   totalAmount?: Prisma.DecimalFilter<"Settlement"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPlayerIncome?: Prisma.DecimalFilter<"Settlement"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   platformIncome?: Prisma.DecimalFilter<"Settlement"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  marginDeductions?: Prisma.JsonNullableFilter<"Settlement">
   orders?: Prisma.OrderListRelationFilter
 }
 
@@ -273,6 +277,7 @@ export type SettlementOrderByWithRelationInput = {
   totalAmount?: Prisma.SortOrder
   totalPlayerIncome?: Prisma.SortOrder
   platformIncome?: Prisma.SortOrder
+  marginDeductions?: Prisma.SortOrderInput | Prisma.SortOrder
   orders?: Prisma.OrderOrderByRelationAggregateInput
 }
 
@@ -289,6 +294,7 @@ export type SettlementWhereUniqueInput = Prisma.AtLeast<{
   totalAmount?: Prisma.DecimalFilter<"Settlement"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPlayerIncome?: Prisma.DecimalFilter<"Settlement"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   platformIncome?: Prisma.DecimalFilter<"Settlement"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  marginDeductions?: Prisma.JsonNullableFilter<"Settlement">
   orders?: Prisma.OrderListRelationFilter
 }, "id">
 
@@ -302,6 +308,7 @@ export type SettlementOrderByWithAggregationInput = {
   totalAmount?: Prisma.SortOrder
   totalPlayerIncome?: Prisma.SortOrder
   platformIncome?: Prisma.SortOrder
+  marginDeductions?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.SettlementCountOrderByAggregateInput
   _avg?: Prisma.SettlementAvgOrderByAggregateInput
   _max?: Prisma.SettlementMaxOrderByAggregateInput
@@ -322,6 +329,7 @@ export type SettlementScalarWhereWithAggregatesInput = {
   totalAmount?: Prisma.DecimalWithAggregatesFilter<"Settlement"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPlayerIncome?: Prisma.DecimalWithAggregatesFilter<"Settlement"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   platformIncome?: Prisma.DecimalWithAggregatesFilter<"Settlement"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  marginDeductions?: Prisma.JsonNullableWithAggregatesFilter<"Settlement">
 }
 
 export type SettlementCreateInput = {
@@ -334,6 +342,7 @@ export type SettlementCreateInput = {
   totalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPlayerIncome: runtime.Decimal | runtime.DecimalJsLike | number | string
   platformIncome: runtime.Decimal | runtime.DecimalJsLike | number | string
+  marginDeductions?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   orders?: Prisma.OrderCreateNestedManyWithoutSettlementInput
 }
 
@@ -347,6 +356,7 @@ export type SettlementUncheckedCreateInput = {
   totalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPlayerIncome: runtime.Decimal | runtime.DecimalJsLike | number | string
   platformIncome: runtime.Decimal | runtime.DecimalJsLike | number | string
+  marginDeductions?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   orders?: Prisma.OrderUncheckedCreateNestedManyWithoutSettlementInput
 }
 
@@ -360,6 +370,7 @@ export type SettlementUpdateInput = {
   totalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPlayerIncome?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   platformIncome?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  marginDeductions?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   orders?: Prisma.OrderUpdateManyWithoutSettlementNestedInput
 }
 
@@ -373,6 +384,7 @@ export type SettlementUncheckedUpdateInput = {
   totalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPlayerIncome?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   platformIncome?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  marginDeductions?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   orders?: Prisma.OrderUncheckedUpdateManyWithoutSettlementNestedInput
 }
 
@@ -386,6 +398,7 @@ export type SettlementCreateManyInput = {
   totalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPlayerIncome: runtime.Decimal | runtime.DecimalJsLike | number | string
   platformIncome: runtime.Decimal | runtime.DecimalJsLike | number | string
+  marginDeductions?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
 }
 
 export type SettlementUpdateManyMutationInput = {
@@ -398,6 +411,7 @@ export type SettlementUpdateManyMutationInput = {
   totalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPlayerIncome?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   platformIncome?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  marginDeductions?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
 }
 
 export type SettlementUncheckedUpdateManyInput = {
@@ -410,6 +424,7 @@ export type SettlementUncheckedUpdateManyInput = {
   totalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPlayerIncome?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   platformIncome?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  marginDeductions?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
 }
 
 export type SettlementNullableScalarRelationFilter = {
@@ -427,6 +442,7 @@ export type SettlementCountOrderByAggregateInput = {
   totalAmount?: Prisma.SortOrder
   totalPlayerIncome?: Prisma.SortOrder
   platformIncome?: Prisma.SortOrder
+  marginDeductions?: Prisma.SortOrder
 }
 
 export type SettlementAvgOrderByAggregateInput = {
@@ -493,6 +509,7 @@ export type SettlementCreateWithoutOrdersInput = {
   totalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPlayerIncome: runtime.Decimal | runtime.DecimalJsLike | number | string
   platformIncome: runtime.Decimal | runtime.DecimalJsLike | number | string
+  marginDeductions?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
 }
 
 export type SettlementUncheckedCreateWithoutOrdersInput = {
@@ -505,6 +522,7 @@ export type SettlementUncheckedCreateWithoutOrdersInput = {
   totalAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPlayerIncome: runtime.Decimal | runtime.DecimalJsLike | number | string
   platformIncome: runtime.Decimal | runtime.DecimalJsLike | number | string
+  marginDeductions?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
 }
 
 export type SettlementCreateOrConnectWithoutOrdersInput = {
@@ -533,6 +551,7 @@ export type SettlementUpdateWithoutOrdersInput = {
   totalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPlayerIncome?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   platformIncome?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  marginDeductions?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
 }
 
 export type SettlementUncheckedUpdateWithoutOrdersInput = {
@@ -545,6 +564,7 @@ export type SettlementUncheckedUpdateWithoutOrdersInput = {
   totalAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPlayerIncome?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   platformIncome?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  marginDeductions?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
 }
 
 
@@ -588,6 +608,7 @@ export type SettlementSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   totalAmount?: boolean
   totalPlayerIncome?: boolean
   platformIncome?: boolean
+  marginDeductions?: boolean
   orders?: boolean | Prisma.Settlement$ordersArgs<ExtArgs>
   _count?: boolean | Prisma.SettlementCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["settlement"]>
@@ -602,6 +623,7 @@ export type SettlementSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   totalAmount?: boolean
   totalPlayerIncome?: boolean
   platformIncome?: boolean
+  marginDeductions?: boolean
 }, ExtArgs["result"]["settlement"]>
 
 export type SettlementSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -614,6 +636,7 @@ export type SettlementSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   totalAmount?: boolean
   totalPlayerIncome?: boolean
   platformIncome?: boolean
+  marginDeductions?: boolean
 }, ExtArgs["result"]["settlement"]>
 
 export type SettlementSelectScalar = {
@@ -626,9 +649,10 @@ export type SettlementSelectScalar = {
   totalAmount?: boolean
   totalPlayerIncome?: boolean
   platformIncome?: boolean
+  marginDeductions?: boolean
 }
 
-export type SettlementOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "createdBy" | "startCompletedAt" | "endCompletedAt" | "orderCount" | "totalAmount" | "totalPlayerIncome" | "platformIncome", ExtArgs["result"]["settlement"]>
+export type SettlementOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "createdAt" | "createdBy" | "startCompletedAt" | "endCompletedAt" | "orderCount" | "totalAmount" | "totalPlayerIncome" | "platformIncome" | "marginDeductions", ExtArgs["result"]["settlement"]>
 export type SettlementInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   orders?: boolean | Prisma.Settlement$ordersArgs<ExtArgs>
   _count?: boolean | Prisma.SettlementCountOutputTypeDefaultArgs<ExtArgs>
@@ -651,6 +675,7 @@ export type $SettlementPayload<ExtArgs extends runtime.Types.Extensions.Internal
     totalAmount: runtime.Decimal
     totalPlayerIncome: runtime.Decimal
     platformIncome: runtime.Decimal
+    marginDeductions: runtime.JsonValue | null
   }, ExtArgs["result"]["settlement"]>
   composites: {}
 }
@@ -1084,6 +1109,7 @@ export interface SettlementFieldRefs {
   readonly totalAmount: Prisma.FieldRef<"Settlement", 'Decimal'>
   readonly totalPlayerIncome: Prisma.FieldRef<"Settlement", 'Decimal'>
   readonly platformIncome: Prisma.FieldRef<"Settlement", 'Decimal'>
+  readonly marginDeductions: Prisma.FieldRef<"Settlement", 'Json'>
 }
     
 
