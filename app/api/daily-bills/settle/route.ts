@@ -8,7 +8,6 @@ import {
 
 export const dynamic = 'force-dynamic'
 
-const ADMIN_NAME = process.env.ADMIN_NAME || "admin"
 
 type SettlementClient = {
   create: (args: { data: {

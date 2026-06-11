@@ -1,17 +1,17 @@
 "use client"
 
 import { useEffect, useRef, useState, useMemo } from "react"
-import { ArrowLeft, Wallet, Users, CalendarDays, ListOrdered } from "lucide-react"
+import { ArrowLeft, Wallet, CalendarDays, ListOrdered } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { formatDateInAppTimeZone, formatDateTimeInAppTimeZone, formatDateKeyInAppTimeZone } from "@/lib/datetime"
+import { formatDateTimeInAppTimeZone, formatDateKeyInAppTimeZone } from "@/lib/datetime"
 import { getPlayerSettlementSummary, searchPlayers, type PlayerSettlementSummary } from "@/lib/store"
 
 interface PlayerSettlementPanelProps {
   onBack: () => void
 }
 
-type TabType = "today" | "cycle"
+type TabType = "today" | "cycle" | "history"
 
 export function PlayerSettlementPanel({ onBack }: PlayerSettlementPanelProps) {
   const [playerQuery, setPlayerQuery] = useState("")
@@ -21,9 +21,20 @@ export function PlayerSettlementPanel({ onBack }: PlayerSettlementPanelProps) {
   const [activeTab, setActiveTab] = useState<TabType>("today")
   const lookupTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  // New states for history date querying
+  const [historyDate, setHistoryDate] = useState(() => {
+    const d = new Date()
+    const offset = d.getTimezoneOffset()
+    const localDate = new Date(d.getTime() - offset * 60 * 1000)
+    return localDate.toISOString().slice(0, 10)
+  })
+  const [historySettlement, setHistorySettlement] = useState<PlayerSettlementSummary | null>(null)
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false)
+
   const handleInputChange = (value: string) => {
     setPlayerQuery(value)
     setPlayerSettlement(null)
+    setHistorySettlement(null)
 
     if (lookupTimer.current) {
       clearTimeout(lookupTimer.current)
@@ -40,6 +51,16 @@ export function PlayerSettlementPanel({ onBack }: PlayerSettlementPanelProps) {
     }, 300)
   }
 
+  const fetchHistory = async (playerName: string, dateStr: string) => {
+    setIsLoadingHistory(true)
+    try {
+      const summary = await getPlayerSettlementSummary(playerName, dateStr)
+      setHistorySettlement(summary)
+    } finally {
+      setIsLoadingHistory(false)
+    }
+  }
+
   const selectPlayer = async (name: string) => {
     setPlayerQuery(name)
     setPlayerSuggestions([])
@@ -47,6 +68,9 @@ export function PlayerSettlementPanel({ onBack }: PlayerSettlementPanelProps) {
     try {
       const summary = await getPlayerSettlementSummary(name)
       setPlayerSettlement(summary)
+      
+      // Also fetch history
+      await fetchHistory(name, historyDate)
     } finally {
       setIsLoading(false)
     }
@@ -71,7 +95,11 @@ export function PlayerSettlementPanel({ onBack }: PlayerSettlementPanelProps) {
     return todayOrders.reduce((sum, order) => sum + Number(order.split_amount), 0)
   }, [todayOrders])
 
-  const displayedOrders = activeTab === "today" ? todayOrders : (playerSettlement?.orders || [])
+  const displayedOrders = activeTab === "today" 
+    ? todayOrders 
+    : activeTab === "cycle" 
+      ? (playerSettlement?.orders || []) 
+      : (historySettlement?.orders || [])
 
   return (
     <div className="min-h-dvh flex flex-col bg-gradient-to-b from-muted/50 to-background">
@@ -165,14 +193,63 @@ export function PlayerSettlementPanel({ onBack }: PlayerSettlementPanelProps) {
                 >
                   本周期明细 ({playerSettlement.orders.length})
                 </button>
+                <button
+                  onClick={() => {
+                    setActiveTab("history")
+                    if (playerQuery.trim() && !historySettlement && !isLoadingHistory) {
+                      fetchHistory(playerQuery.trim(), historyDate)
+                    }
+                  }}
+                  className={`flex-1 py-2 text-sm font-medium rounded-lg transition-colors ${
+                    activeTab === "history" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  按日期查询
+                </button>
               </div>
 
-              {displayedOrders.length === 0 ? (
+              {activeTab === "history" && (
+                <div className="rounded-2xl border border-border bg-card p-5 space-y-4 animate-in fade-in duration-200">
+                  <div className="space-y-2">
+                    <Label className="text-muted-foreground text-xs font-semibold">选择查询日期</Label>
+                    <input
+                      type="date"
+                      value={historyDate}
+                      onChange={async (e) => {
+                        const newDate = e.target.value
+                        setHistoryDate(newDate)
+                        if (playerQuery.trim()) {
+                          await fetchHistory(playerQuery.trim(), newDate)
+                        }
+                      }}
+                      className="w-full h-11 px-3 rounded-xl border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                    />
+                  </div>
+
+                  {historySettlement && !isLoadingHistory && (
+                    <div className="bg-primary/5 rounded-xl border border-primary/10 p-4 space-y-1">
+                      <div className="text-xs text-primary/80 font-medium">当日账单总分成 ({historyDate})</div>
+                      <div className="text-2xl font-bold text-primary">¥{historySettlement.total_amount}</div>
+                      <div className="text-xs text-muted-foreground">实际应付 (扣除3%平台费): ¥{historySettlement.actual_income}</div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {activeTab === "history" && isLoadingHistory && (
+                <div className="text-sm text-center text-muted-foreground py-8">正在加载历史账单...</div>
+              )}
+
+              {!(activeTab === "history" && isLoadingHistory) && displayedOrders.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-border p-8 text-center text-muted-foreground">
                   <ListOrdered className="w-8 h-8 mx-auto mb-3 opacity-50" />
-                  {activeTab === "today" ? "今日暂无已完成订单" : "当前周期暂无已完成订单"}
+                  {activeTab === "today" 
+                    ? "今日暂无已完成订单" 
+                    : activeTab === "cycle" 
+                      ? "当前周期暂无已完成订单" 
+                      : "该日期暂无完成订单"}
                 </div>
-              ) : (
+              ) : !(activeTab === "history" && isLoadingHistory) && (
                 <div className="space-y-3">
                   {displayedOrders.map((order) => (
                     <div key={order.order_no} className="rounded-xl border border-border bg-card p-3.5 shadow-sm">

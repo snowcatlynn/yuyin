@@ -225,7 +225,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ orde
     return NextResponse.json({ error: "只有已取消的订单才能被删除" }, { status: 400 })
   }
 
-  const updated = await prisma.order.update({
+  await prisma.order.update({
     where: { orderNo },
     data: { isDeleted: true },
   })

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { FileText, CheckCircle, Settings, ClipboardList, WalletCards } from "lucide-react"
+import { FileText, CheckCircle, Settings, WalletCards } from "lucide-react"
 import DispatchAuthPanel from "@/components/dispatch-auth-panel"
 import AdminAuthPanel from "@/components/admin-auth-panel"
 import { DispatchPanel } from "@/components/dispatch-panel"
@@ -9,12 +9,11 @@ import { CompletePanel } from "@/components/complete-panel"
 import { AdminPanel } from "@/components/admin-panel"
 import { InternalOrderPanel } from "@/components/internal-order-panel"
 import { PlayerSettlementPanel } from "@/components/player-settlement-panel"
-import { BillsPanel } from "@/components/bills-panel"
 
 type Panel = "home" | "dispatch-auth" | "dispatch" | "internal" | "complete" | "admin" | "admin-auth" | "player-settlement"
 
 export default function Home() {
-  const [currentPanel, setCurrentPanel] = useState<Panel>("home")
+  const [currentPanel, setCurrentPanel] = useState<Panel>("player-settlement")
   const [dispatchUserName, setDispatchUserName] = useState("")
 
   const openDispatchPanel = async () => {

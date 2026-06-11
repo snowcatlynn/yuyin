@@ -508,9 +508,13 @@ export type PlayerSettlementSummary = {
   orders: PlayerSettlementOrder[]
 }
 
-export async function getPlayerSettlementSummary(name: string): Promise<PlayerSettlementSummary | null> {
+export async function getPlayerSettlementSummary(name: string, date?: string): Promise<PlayerSettlementSummary | null> {
   try {
-    const response = await fetch(`/api/players/settlement?name=${encodeURIComponent(name)}`, {
+    let url = `/api/players/settlement?name=${encodeURIComponent(name)}`
+    if (date) {
+      url += `&date=${encodeURIComponent(date)}`
+    }
+    const response = await fetch(url, {
       cache: "no-store",
     })
     if (!response.ok) return null
