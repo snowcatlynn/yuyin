@@ -252,7 +252,7 @@ export function PlayerSettlementPanel({ onBack }: PlayerSettlementPanelProps) {
               ) : !(activeTab === "history" && isLoadingHistory) && (
                 <div className="space-y-3">
                   {displayedOrders.map((order) => (
-                    <div key={order.order_no} className="rounded-xl border border-border bg-card p-3.5 shadow-sm">
+                    <div key={order.order_no} className="rounded-xl border border-border bg-card p-4 shadow-sm space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="text-sm font-semibold truncate">{order.order_no}</div>
@@ -263,8 +263,26 @@ export function PlayerSettlementPanel({ onBack }: PlayerSettlementPanelProps) {
                         <div className="text-right flex-shrink-0">
                           <div className="text-sm font-bold text-primary">¥{order.split_amount}</div>
                           <div className="text-[10px] text-muted-foreground mt-1">
-                            {order.completed_at ? formatDateTimeInAppTimeZone(order.completed_at).split(" ")[1] : "-"}
+                            分账金额
                           </div>
+                        </div>
+                      </div>
+
+                      <div className="pt-2.5 border-t border-border/40 flex justify-between items-center text-[10px] text-muted-foreground">
+                        <div>
+                          <span className="font-medium">完成:</span>{" "}
+                          {order.completed_at ? formatDateTimeInAppTimeZone(order.completed_at) : "-"}
+                        </div>
+                        <div>
+                          {order.settled_at ? (
+                            <span className="text-emerald-600 font-medium bg-emerald-500/5 px-2 py-0.5 rounded-full border border-emerald-500/10">
+                              已结算 ({formatDateTimeInAppTimeZone(order.settled_at).slice(5, 16)})
+                            </span>
+                          ) : (
+                            <span className="text-amber-600 font-medium bg-amber-500/5 px-2 py-0.5 rounded-full border border-amber-500/10 animate-pulse">
+                              待结算
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>

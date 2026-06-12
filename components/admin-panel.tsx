@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo, useCallback } from "react"
-import { ArrowLeft, Search, Filter, CheckCircle, Clock, XCircle, Calendar, Download, FileSpreadsheet } from "lucide-react"
+import { ArrowLeft, Search, Filter, CheckCircle, Clock, XCircle, Calendar, Download, FileSpreadsheet, RefreshCw } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import {
     addDailyBill,
@@ -14,6 +14,7 @@ import {
     updateOrderAdmin,
     updateOrderStatus,
     deleteOrder,
+    regenerateCompletionCode,
     type Order,
     type DailyBill, Settlement,
 } from "@/lib/store"
@@ -167,6 +168,25 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
       refreshOrders()
     } else {
       alert("删除失败，请稍后重试")
+    }
+  }
+
+  const handleRegenerateCode = async (orderNo: string) => {
+    if (!window.confirm(`确定要为订单 ${orderNo} 重新生成结单码吗？`)) {
+      return
+    }
+    const newCode = await regenerateCompletionCode(orderNo)
+    if (newCode) {
+      try {
+        await navigator.clipboard.writeText(newCode)
+        alert(`结单码已成功重新生成并更新为 ${newCode}，已自动复制到剪切板！`)
+      } catch (err) {
+        console.error("Clipboard copy failed:", err)
+        alert(`结单码已成功重新生成并更新为 ${newCode}（自动复制失败，请手动记录）。`)
+      }
+      refreshOrders()
+    } else {
+      alert("重新生成结单码失败，请重试")
     }
   }
 
@@ -711,11 +731,27 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
                {/* Card Body */}
                <div className="p-4">
                  <div className="flex justify-between items-start mb-3">
-                   <div>
-                     <p className="font-mono text-sm text-muted-foreground">{order.order_no}</p>
-                     <p className="font-medium mt-0.5">{order.boss}</p>
-                     {order.created_by && <p className="text-xs text-muted-foreground mt-1">下单人：{order.created_by}</p>}
-                   </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-sm text-muted-foreground">{order.order_no}</span>
+                        {order.status === "pending" && (
+                          <div className="flex items-center gap-1 bg-primary/5 border border-primary/10 rounded px-1.5 py-0.5">
+                            <span className="text-[10px] font-semibold text-primary">
+                              结单码: {order.completion_code}
+                            </span>
+                            <button
+                              onClick={() => handleRegenerateCode(order.order_no)}
+                              className="p-0.5 hover:bg-primary/10 rounded text-primary transition-colors"
+                              title="重新生成结单码"
+                            >
+                              <RefreshCw className="w-3 h-3" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      <p className="font-medium mt-0.5">{order.boss}</p>
+                      {order.created_by && <p className="text-xs text-muted-foreground mt-1">下单人：{order.created_by}</p>}
+                    </div>
                    <p className="text-lg font-bold">¥{order.amount}</p>
                  </div>
 
@@ -739,10 +775,19 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
                    ))}
                  </div>
 
+                 {order.notes && (
+                   <div className="mt-3 bg-muted/40 p-2.5 rounded-lg border border-border/50 text-xs text-foreground break-all">
+                     <span className="font-semibold text-muted-foreground">备注:</span> {order.notes}
+                   </div>
+                 )}
+
                  <div className="mt-3 pt-3 border-t border-border/50 flex flex-col gap-1 text-xs text-muted-foreground">
                    <div>创建时间: {formatDateTimeInAppTimeZone(order.created_at)}</div>
                    {order.completed_at && (
                      <div>完成时间: {formatDateTimeInAppTimeZone(order.completed_at)}</div>
+                   )}
+                   {order.settled_at && (
+                     <div>结算时间: {formatDateTimeInAppTimeZone(order.settled_at)}</div>
                    )}
                  </div>
                </div>

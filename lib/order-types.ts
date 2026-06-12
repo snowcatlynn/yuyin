@@ -26,6 +26,8 @@ export interface Order {
   created_at: string
   completed_at?: string
   completed_by?: string
+  settled_at?: string
+  settled_by?: string
   notes?: string
   completion_code: string
   is_deleted: boolean

@@ -18,6 +18,8 @@ export function toOrderDTO(order: PrismaOrder): Order {
     created_at: order.createdAt.toISOString(),
     completed_at: order.completedAt?.toISOString(),
     completed_by: order.completedBy ?? undefined,
+    settled_at: order.settledAt?.toISOString(),
+    settled_by: order.settledBy ?? undefined,
     notes: order.notes ?? undefined,
     completion_code: order.completionCode,
     is_deleted: order.isDeleted,

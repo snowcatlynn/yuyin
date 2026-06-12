@@ -38,6 +38,7 @@ export async function GET(request: Request) {
           boss: order.boss,
           date: order.date.toISOString().slice(0, 10),
           completed_at: toIso(order.completedAt),
+          settled_at: toIso(order.settledAt),
           amount: Number(order.amount),
           split_amount: splitAmount,
         }
@@ -84,6 +85,7 @@ export async function GET(request: Request) {
       boss: order.boss,
       date: order.date.toISOString().slice(0, 10),
       completed_at: toIso(order.completedAt),
+      settled_at: toIso(order.settledAt),
       amount: Number(order.amount),
       split_amount: splitAmount,
     }

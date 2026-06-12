@@ -495,6 +495,7 @@ export type PlayerSettlementOrder = {
   boss: string
   date: string
   completed_at?: string
+  settled_at?: string
   amount: number
   split_amount: number
 }
@@ -582,6 +583,20 @@ export async function deleteOrder(orderNo: string): Promise<boolean> {
   } catch (error) {
     console.error("Failed to delete order:", error)
     return false
+  }
+}
+
+export async function regenerateCompletionCode(orderNo: string): Promise<string | null> {
+  try {
+    const response = await fetch(`/api/orders/${orderNo}/admin/regenerate-code`, {
+      method: "POST",
+    })
+    if (!response.ok) return null
+    const data = await response.json() as { ok: boolean; completion_code: string }
+    return data.completion_code
+  } catch (error) {
+    console.error("Failed to regenerate completion code:", error)
+    return null
   }
 }
 

@@ -26,6 +26,7 @@ export function InternalOrderPanel({ onBack }: InternalOrderPanelProps) {
   const [orderTypes, setOrderTypes] = useState<OrderType[]>(DEFAULT_ORDER_TYPES)
   const [typeCode, setTypeCode] = useState("")
   const [selectedPackage, setSelectedPackage] = useState<Package | null>(null)
+  const [quantity, setQuantity] = useState<number>(1)
   const [customPrice, setCustomPrice] = useState("")
   const [customGuarantee, setCustomGuarantee] = useState("")
   const [boss, setBoss] = useState("")
@@ -49,7 +50,13 @@ export function InternalOrderPanel({ onBack }: InternalOrderPanelProps) {
   const currentPackages = selectedType ? ORDER_TYPE_PACKAGES_BY_CODE[selectedType.code] || [] : []
   const isCustomType = Boolean(selectedType && currentPackages.length === 0)
 
-  const currentAmount = isCustomType ? customPrice : selectedPackage?.price?.toString() || ""
+  const currentAmount = isCustomType
+    ? customPrice
+    : selectedPackage
+      ? typeCode === "companion"
+        ? (selectedPackage.price * quantity).toString()
+        : selectedPackage.price.toString()
+      : ""
   const currentGuarantee = isCustomType ? customGuarantee : selectedPackage?.guarantee?.toString() || ""
 
   const getSplitPreview = () => {
@@ -88,6 +95,7 @@ export function InternalOrderPanel({ onBack }: InternalOrderPanelProps) {
 
   useEffect(() => {
     setSelectedPackage(null)
+    setQuantity(1)
     setCustomPrice("")
     setCustomGuarantee("")
   }, [typeCode])
@@ -198,6 +206,7 @@ export function InternalOrderPanel({ onBack }: InternalOrderPanelProps) {
   const resetForm = () => {
     setTypeCode("")
     setSelectedPackage(null)
+    setQuantity(1)
     setCustomPrice("")
     setCustomGuarantee("")
     setBoss("")
@@ -302,6 +311,39 @@ export function InternalOrderPanel({ onBack }: InternalOrderPanelProps) {
                     )}
                   </button>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {/* 陪玩单数量/小时数选择 */}
+          {selectedType && typeCode === "companion" && selectedPackage && (
+            <div className="bg-card rounded-2xl border border-border p-5 space-y-4 shadow-sm animate-in fade-in slide-in-from-top-2 duration-300">
+              <h3 className="font-semibold text-foreground">陪玩时间 (小时数)</h3>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setQuantity(prev => Math.max(1, prev - 1))}
+                  className="w-10 h-10 flex items-center justify-center rounded-lg border border-border bg-background hover:bg-muted text-lg font-bold"
+                >
+                  -
+                </button>
+                <Input
+                  type="number"
+                  min="1"
+                  value={quantity}
+                  onChange={e => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+                  className="w-20 h-10 text-center text-lg font-medium"
+                />
+                <button
+                  type="button"
+                  onClick={() => setQuantity(prev => prev + 1)}
+                  className="w-10 h-10 flex items-center justify-center rounded-lg border border-border bg-background hover:bg-muted text-lg font-bold"
+                >
+                  +
+                </button>
+                <span className="text-sm text-muted-foreground ml-2">
+                  当前小计: <span className="text-primary font-bold">¥{selectedPackage.price * quantity}</span> (单价 ¥{selectedPackage.price}/小时)
+                </span>
               </div>
             </div>
           )}
