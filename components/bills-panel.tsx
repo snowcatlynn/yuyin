@@ -16,6 +16,10 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
   const [selectedSettlementId, setSelectedSettlementId] = useState<string>("")
   const [settleAtFilter, setSettleAtFilter] = useState<string>("")
   const [selectedOrderDate, setSelectedOrderDate] = useState<string>("all")
+  
+  const [isCustomIdMode, setIsCustomIdMode] = useState(false)
+  const [customSettlementIdInput, setCustomSettlementIdInput] = useState("")
+  const [weekAgoThreshold] = useState(() => Date.now() - 7 * 24 * 60 * 60 * 1000)
 
   const [orders, setOrders] = useState<Order[]>([])
   const [isLoadingOrders, setIsLoadingOrders] = useState(false)
@@ -27,15 +31,23 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
     try {
       const allSettlements = await getSettlements()
       setSettlements(allSettlements)
-      if (allSettlements && allSettlements.length > 0) {
+      
+      const initialRecent = allSettlements.filter(s => new Date(s.created_at).getTime() >= weekAgoThreshold)
+      if (initialRecent && initialRecent.length > 0) {
+        setSelectedSettlementId(initialRecent[0].id)
+        setIsCustomIdMode(false)
+      } else if (allSettlements && allSettlements.length > 0) {
         setSelectedSettlementId(allSettlements[0].id)
+        setCustomSettlementIdInput(allSettlements[0].id)
+        setIsCustomIdMode(true)
       } else {
         setSelectedSettlementId("")
+        setIsCustomIdMode(false)
       }
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [weekAgoThreshold])
 
   useEffect(() => {
     loadData()
@@ -51,17 +63,26 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
     })
   }, [settlements, settleAtFilter])
 
+  // Only display recent week's settlements in dropdown
+  const recentSettlements = useMemo(() => {
+    return filteredSettlements.filter((s) => new Date(s.created_at).getTime() >= weekAgoThreshold)
+  }, [filteredSettlements, weekAgoThreshold])
+
   // Automatically adjust selected settlement when filtered settlements change
   useEffect(() => {
-    if (filteredSettlements.length > 0) {
-      const exists = filteredSettlements.some((s) => s.id === selectedSettlementId)
+    if (isCustomIdMode) {
+      return
+    }
+    if (recentSettlements.length > 0) {
+      const exists = recentSettlements.some((s) => s.id === selectedSettlementId)
       if (!exists) {
-        setSelectedSettlementId(filteredSettlements[0].id)
+        setSelectedSettlementId(recentSettlements[0].id)
       }
     } else {
-      setSelectedSettlementId("")
+      setIsCustomIdMode(true)
+      setSelectedSettlementId(customSettlementIdInput)
     }
-  }, [filteredSettlements, selectedSettlementId])
+  }, [recentSettlements, selectedSettlementId, isCustomIdMode, customSettlementIdInput])
 
   // Fetch orders for the selected settlement
   useEffect(() => {
@@ -323,24 +344,50 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
                 {/* 2. Settlement Dropdown */}
                 <div className="space-y-1.5">
                   <label className="text-xs text-muted-foreground font-medium block">
-                    选择账单 ID (settlement_id)
+                    选择账单 ID (只显示最近一周)
                   </label>
                   <select
-                    value={selectedSettlementId}
-                    onChange={(e) => setSelectedSettlementId(e.target.value)}
+                    value={isCustomIdMode ? "custom" : selectedSettlementId}
+                    onChange={(e) => {
+                      const val = e.target.value
+                      if (val === "custom") {
+                        setIsCustomIdMode(true)
+                        setSelectedSettlementId(customSettlementIdInput)
+                      } else {
+                        setIsCustomIdMode(false)
+                        setSelectedSettlementId(val)
+                      }
+                    }}
                     className="w-full h-10 px-3 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
                   >
-                    {filteredSettlements.length === 0 ? (
-                      <option value="">未找到清算账单</option>
-                    ) : (
-                      filteredSettlements.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.id.slice(0, 8)}... ({s.created_at.slice(0, 10)} · {s.order_count}单 · ¥{s.total_amount})
-                        </option>
-                      ))
-                    )}
+                    {recentSettlements.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.id.slice(0, 8)}... ({s.created_at.slice(0, 10)} · {s.order_count}单 · ¥{s.total_amount})
+                      </option>
+                    ))}
+                    <option value="custom">手动输入自定义 ID</option>
                   </select>
                 </div>
+
+                {/* Custom ID Input */}
+                {isCustomIdMode && (
+                  <div className="space-y-1.5 animate-in fade-in duration-200">
+                    <label className="text-xs text-muted-foreground font-medium block">
+                      手动输入账单 ID
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="输入完整的 settlement_id"
+                      value={customSettlementIdInput}
+                      onChange={(e) => {
+                        const val = e.target.value.trim()
+                        setCustomSettlementIdInput(val)
+                        setSelectedSettlementId(val)
+                      }}
+                      className="w-full h-10 px-3 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    />
+                  </div>
+                )}
 
                 {/* 3. Daily Order Date Dropdown */}
                 {selectedSettlement && (

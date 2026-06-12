@@ -13,7 +13,7 @@ import { PlayerSettlementPanel } from "@/components/player-settlement-panel"
 type Panel = "home" | "dispatch-auth" | "dispatch" | "internal" | "complete" | "admin" | "admin-auth" | "player-settlement"
 
 export default function Home() {
-  const [currentPanel, setCurrentPanel] = useState<Panel>("player-settlement")
+  const [currentPanel, setCurrentPanel] = useState<Panel>("home")
   const [dispatchUserName, setDispatchUserName] = useState("")
 
   const openDispatchPanel = async () => {
