@@ -498,22 +498,29 @@ export type PlayerSettlementOrder = {
   settled_at?: string
   amount: number
   split_amount: number
+  status: string
 }
 
 export type PlayerSettlementSummary = {
   player: string
   cycle_start?: string
-  cycle_end: string
+  cycle_end?: string
+  week_start?: string
+  week_end?: string
+  date?: string
   total_amount: number
   actual_income: number
   orders: PlayerSettlementOrder[]
 }
 
-export async function getPlayerSettlementSummary(name: string, date?: string): Promise<PlayerSettlementSummary | null> {
+export async function getPlayerSettlementSummary(name: string, date?: string, mode?: string): Promise<PlayerSettlementSummary | null> {
   try {
     let url = `/api/players/settlement?name=${encodeURIComponent(name)}`
     if (date) {
       url += `&date=${encodeURIComponent(date)}`
+    }
+    if (mode) {
+      url += `&mode=${encodeURIComponent(mode)}`
     }
     const response = await fetch(url, {
       cache: "no-store",

@@ -34,6 +34,8 @@ model Order {
   @@index([date], map: "idx_orders_date")
   @@index([status], map: "idx_orders_status")
   @@index([settlementId], map: "idx_orders_settlement_id")
+  @@index([players], type: Gin, map: "idx_orders_players")
+  @@index([completionCode], map: "idx_orders_completion_code")
   @@map("orders")
 }
 
