@@ -604,15 +604,15 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
               账单记录
             </button>
           )}
-          {currentUser?.permissions.canReadSettlements && (
-            <button
-              onClick={() => setShowExportModal(true)}
-              className="flex items-center gap-2 px-3 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              手动导出
-            </button>
-          )}
+          {/*{currentUser?.permissions.canReadSettlements && (*/}
+          {/*  <button*/}
+          {/*    onClick={() => setShowExportModal(true)}*/}
+          {/*    className="flex items-center gap-2 px-3 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"*/}
+          {/*  >*/}
+          {/*    <FileSpreadsheet className="w-4 h-4" />*/}
+          {/*    手动导出*/}
+          {/*  </button>*/}
+          {/*)}*/}
         </div>
       </header>
 
