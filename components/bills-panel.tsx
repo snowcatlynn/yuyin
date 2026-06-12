@@ -15,7 +15,6 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
   const [settlements, setSettlements] = useState<Settlement[]>([])
   const [selectedSettlementId, setSelectedSettlementId] = useState<string>("")
   const [settleAtFilter, setSettleAtFilter] = useState<string>("")
-  const [selectedOrderDate, setSelectedOrderDate] = useState<string>("all")
   
   const [isCustomIdMode, setIsCustomIdMode] = useState(false)
   const [customSettlementIdInput, setCustomSettlementIdInput] = useState("")
@@ -25,6 +24,9 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
   const [isLoadingOrders, setIsLoadingOrders] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isExporting, setIsExporting] = useState(false)
+  
+  // Preview states
+  const [previewTab, setPreviewTab] = useState<"players" | "orders">("players")
 
   const loadData = useCallback(async () => {
     setIsLoading(true)
@@ -57,7 +59,6 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
   const filteredSettlements = useMemo(() => {
     if (!settleAtFilter) return settlements
     return settlements.filter((s) => {
-      // created_at is ISO string, e.g. "2026-06-11T12:00:00.000Z"
       const settleDateStr = s.created_at.slice(0, 10)
       return settleDateStr === settleAtFilter
     })
@@ -98,7 +99,6 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
         const data = await getSettlementOrders(selectedSettlementId)
         if (active) {
           setOrders(data)
-          setSelectedOrderDate("all") // Reset date filter inside settlement
         }
       } catch (err) {
         console.error("Failed to fetch settlement orders:", err)
@@ -119,55 +119,61 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
     return settlements.find((s) => s.id === selectedSettlementId) || null
   }, [settlements, selectedSettlementId])
 
-  // Get unique daily billing dates for orders inside this settlement
-  const uniqueOrderDates = useMemo(() => {
-    if (!orders || orders.length === 0) return []
-    const dates = new Set(orders.map((o) => o.date))
-    return Array.from(dates).sort()
-  }, [orders])
+  // Precalculated player summary list for preview and export
+  const playerSummaryList = useMemo(() => {
+    if (!orders || !selectedSettlement) return []
 
-  // Calculate stats dynamically based on the date filter
+    const playerSummaryMap = new Map<string, { count: number; total: number }>()
+    orders.forEach((o) => {
+      o.players.forEach((player: string, i: number) => {
+        const existing = playerSummaryMap.get(player) || { count: 0, total: 0 }
+        playerSummaryMap.set(player, {
+          count: existing.count + 1,
+          total: existing.total + o.split_amount[i],
+        })
+      })
+    })
+
+    return Array.from(playerSummaryMap.entries())
+      .map(([name, data]) => {
+        const gross = data.total
+        const actual = Number((gross * 0.97).toFixed(2))
+        const marginDeduction = selectedSettlement.margin_deductions?.[name] ?? 0
+        const finalPayout = Number((actual - marginDeduction).toFixed(2))
+
+        return {
+          name,
+          count: data.count,
+          gross,
+          actual,
+          marginDeduction,
+          finalPayout,
+        }
+      })
+      .sort((a, b) => b.gross - a.gross)
+  }, [orders, selectedSettlement])
+
+  // Calculate stats dynamically for the settlement
   const displaySummary = useMemo(() => {
     if (!selectedSettlement) return null
-    if (selectedOrderDate === "all") {
-      return {
-        totalAmount: selectedSettlement.total_amount,
-        totalPlayerIncome: selectedSettlement.total_player_income,
-        platformIncome: selectedSettlement.platform_income,
-        orderCount: selectedSettlement.order_count,
-      }
-    }
-
-    const filtered = orders.filter((o) => o.date === selectedOrderDate)
-    const totalAmount = filtered.reduce((sum, o) => sum + o.amount, 0)
-    const totalPlayerIncome = filtered.reduce(
-      (sum, o) => sum + o.split_amount.reduce((s, val) => s + val, 0),
-      0
-    )
-    const platformIncome = totalAmount - totalPlayerIncome
-
     return {
-      totalAmount,
-      totalPlayerIncome,
-      platformIncome,
-      orderCount: filtered.length,
+      totalAmount: selectedSettlement.total_amount,
+      totalPlayerIncome: selectedSettlement.total_player_income,
+      platformIncome: selectedSettlement.platform_income,
+      orderCount: selectedSettlement.order_count,
     }
-  }, [selectedSettlement, selectedOrderDate, orders])
+  }, [selectedSettlement])
 
   const handleExport = async () => {
     if (!selectedSettlement) return
     setIsExporting(true)
     try {
-      const exportOrdersList = selectedOrderDate === "all"
-        ? orders
-        : orders.filter((o) => o.date === selectedOrderDate)
-
-      if (!exportOrdersList || exportOrdersList.length === 0) {
+      if (!orders || orders.length === 0) {
         alert("没有找到账单的订单数据")
         return
       }
 
-      const orderDetails = exportOrdersList.map((o) => ({
+      const orderDetails = orders.map((o) => ({
         单号: o.order_no,
         日期: o.date,
         类型: o.type,
@@ -180,7 +186,7 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
       }))
 
       const playerDetails: { 单号: string; 日期: string; 类型: string; 打手: string; 分账金额: number }[] = []
-      exportOrdersList.forEach((o) => {
+      orders.forEach((o) => {
         o.players.forEach((player: string, i: number) => {
           playerDetails.push({
             单号: o.order_no,
@@ -192,41 +198,18 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
         })
       })
 
-      const playerSummaryMap = new Map<string, { count: number; total: number }>()
-      exportOrdersList.forEach((o) => {
-        o.players.forEach((player: string, i: number) => {
-          const existing = playerSummaryMap.get(player) || { count: 0, total: 0 }
-          playerSummaryMap.set(player, {
-            count: existing.count + 1,
-            total: existing.total + o.split_amount[i],
-          })
-        })
-      })
+      const playerSummary = playerSummaryList.map((p) => ({
+        打手: p.name,
+        接单数: p.count,
+        总收入: p.gross,
+        实际收入: p.actual,
+        押金欠款: p.marginDeduction,
+        实际应付: p.finalPayout,
+      }))
 
-      const playerSummary = Array.from(playerSummaryMap.entries())
-        .map(([name, data]) => {
-          const gross = data.total
-          const actual = Number((gross * 0.97).toFixed(2))
-          // Only apply margin deductions if exporting the entire settlement
-          const marginDeduction = selectedOrderDate === "all"
-            ? (selectedSettlement.margin_deductions?.[name] ?? 0)
-            : 0
-          const finalPayout = Number((actual - marginDeduction).toFixed(2))
-
-          return {
-            打手: name,
-            接单数: data.count,
-            总收入: gross,
-            实际收入: actual,
-            押金欠款: marginDeduction,
-            实际应付: finalPayout,
-          }
-        })
-        .sort((a, b) => b.总收入 - a.总收入)
-
-      const totalActualIncome = playerSummary.reduce((sum, p) => sum + p.实际收入, 0)
-      const totalMarginDeduction = playerSummary.reduce((sum, p) => sum + p.押金欠款, 0)
-      const totalFinalPayout = playerSummary.reduce((sum, p) => sum + p.实际应付, 0)
+      const totalActualIncome = playerSummaryList.reduce((sum, p) => sum + p.actual, 0)
+      const totalMarginDeduction = playerSummaryList.reduce((sum, p) => sum + p.marginDeduction, 0)
+      const totalFinalPayout = playerSummaryList.reduce((sum, p) => sum + p.finalPayout, 0)
 
       const wb = XLSX.utils.book_new()
 
@@ -244,9 +227,7 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
         {
           打手: "合计",
           接单数: playerSummary.reduce((s, p) => s + p.接单数, 0),
-          总收入: selectedOrderDate === "all"
-            ? selectedSettlement.total_player_income
-            : playerSummary.reduce((sum, p) => sum + p.总收入, 0),
+          总收入: selectedSettlement.total_player_income,
           实际收入: totalActualIncome,
           押金欠款: totalMarginDeduction,
           实际应付: totalFinalPayout,
@@ -256,19 +237,11 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
       ws3["!cols"] = [{ wch: 12 }, { wch: 10 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }]
       XLSX.utils.book_append_sheet(wb, ws3, "打手汇总")
 
-      let filename = ""
-      if (selectedOrderDate === "all") {
-        const d = new Date(selectedSettlement.end_completed_at).toISOString().slice(0, 10)
-        const yy = d.slice(2, 4)
-        const mm = d.slice(5, 7)
-        const dd = d.slice(8, 10)
-        filename = `清算账单_ID_${selectedSettlement.id.slice(0, 8)}_${yy}${mm}${dd}.xlsx`
-      } else {
-        const yy = selectedOrderDate.slice(2, 4)
-        const mm = selectedOrderDate.slice(5, 7)
-        const dd = selectedOrderDate.slice(8, 10)
-        filename = `每日账单_ID_${selectedSettlement.id.slice(0, 8)}_${yy}${mm}${dd}.xlsx`
-      }
+      const d = new Date(selectedSettlement.end_completed_at).toISOString().slice(0, 10)
+      const yy = d.slice(2, 4)
+      const mm = d.slice(5, 7)
+      const dd = d.slice(8, 10)
+      const filename = `清算账单_ID_${selectedSettlement.id.slice(0, 8)}_${yy}${mm}${dd}.xlsx`
 
       XLSX.writeFile(wb, filename)
     } finally {
@@ -313,7 +286,7 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
             <div className="bg-card rounded-2xl border border-border p-5 space-y-4 shadow-sm">
               <h3 className="font-semibold text-foreground text-sm flex items-center gap-2">
                 <Filter className="w-4 h-4 text-primary" />
-                筛选账单与导出日期
+                筛选账单
               </h3>
 
               <div className="space-y-4">
@@ -388,28 +361,6 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
                     />
                   </div>
                 )}
-
-                {/* 3. Daily Order Date Dropdown */}
-                {selectedSettlement && (
-                  <div className="space-y-1.5 animate-in fade-in duration-200">
-                    <label className="text-xs text-muted-foreground font-medium block">
-                      选择要导出的具体日期
-                    </label>
-                    <select
-                      value={selectedOrderDate}
-                      onChange={(e) => setSelectedOrderDate(e.target.value)}
-                      className="w-full h-10 px-3 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50"
-                      disabled={isLoadingOrders}
-                    >
-                      <option value="all">所有日期 (合并导出整笔账单)</option>
-                      {uniqueOrderDates.map((d) => (
-                        <option key={d} value={d}>
-                          {d} (单日账单)
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
               </div>
             </div>
 
@@ -419,7 +370,7 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
                 <div className="flex items-center gap-2 mb-6">
                   <Calendar className="w-5 h-5 text-primary" />
                   <h2 className="text-lg font-semibold text-foreground">
-                    {selectedOrderDate === "all" ? "账单合并明细" : `${selectedOrderDate} 账单明细`}
+                    账单明细
                   </h2>
                 </div>
 
@@ -473,6 +424,70 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
                   </div>
                 </div>
 
+                {/* Settlement Interactive Preview */}
+                {!isLoadingOrders && orders.length > 0 && (
+                  <div className="bg-card rounded-2xl border border-border p-5 space-y-4 shadow-sm animate-in fade-in duration-200">
+                    <div className="flex items-center justify-between border-b border-border pb-3">
+                      <h3 className="font-semibold text-sm text-foreground">数据预览</h3>
+                      <div className="flex bg-muted p-0.5 rounded-lg text-xs">
+                        <button
+                          onClick={() => setPreviewTab("players")}
+                          className={`px-3 py-1.5 rounded-md transition-colors ${previewTab === "players" ? "bg-background font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                        >
+                          打手汇总
+                        </button>
+                        <button
+                          onClick={() => setPreviewTab("orders")}
+                          className={`px-3 py-1.5 rounded-md transition-colors ${previewTab === "orders" ? "bg-background font-medium text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                        >
+                          订单明细
+                        </button>
+                      </div>
+                    </div>
+
+                    {previewTab === "players" ? (
+                      <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+                        {playerSummaryList.map((p) => (
+                          <div key={p.name} className="flex items-center justify-between p-3 rounded-xl bg-muted/40 border border-border/50 text-xs">
+                            <div>
+                              <div className="font-semibold text-foreground text-sm">{p.name}</div>
+                              <div className="text-muted-foreground mt-0.5">{p.count} 单</div>
+                            </div>
+                            <div className="text-right">
+                              <div className="font-bold text-foreground">¥{p.finalPayout} <span className="text-[10px] text-muted-foreground font-normal">(应付)</span></div>
+                              <div className="text-[10px] text-muted-foreground mt-0.5">
+                                总 ¥{p.gross} · 实际 ¥{p.actual} {p.marginDeduction > 0 && `· 扣压金 ¥${p.marginDeduction}`}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
+                        {orders.map((o) => (
+                          <div key={o.order_no} className="p-3 rounded-xl bg-muted/40 border border-border/50 text-xs space-y-2">
+                            <div className="flex justify-between items-start">
+                              <div>
+                                <span className="font-semibold text-foreground">{o.order_no}</span>
+                                <span className="text-muted-foreground ml-2">({o.date})</span>
+                              </div>
+                              <span className="font-bold text-primary">¥{o.amount}</span>
+                            </div>
+                            <div className="flex justify-between items-center text-muted-foreground text-[10px]">
+                              <div>类型: {o.type} · 老板: {o.boss}</div>
+                              <div>分成: ¥{o.split_amount.reduce((s, v) => s + v, 0)}</div>
+                            </div>
+                            <div className="text-[10px] text-muted-foreground border-t border-border/40 pt-1.5 flex justify-between">
+                              <span>陪玩: {o.players.join(", ")}</span>
+                              {o.created_by && <span>下单人: {o.created_by}</span>}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <Button
                   onClick={handleExport}
                   disabled={isExporting || isLoadingOrders}
@@ -486,7 +501,7 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
                   ) : (
                     <>
                       <Download className="w-5 h-5 mr-2" />
-                      {selectedOrderDate === "all" ? "导出清算账单明细" : `导出 ${selectedOrderDate} 日账单`}
+                      导出清算账单明细
                     </>
                   )}
                 </Button>
