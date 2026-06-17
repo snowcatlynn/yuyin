@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo, useCallback } from "react"
-import { ArrowLeft, Search, Filter, CheckCircle, Clock, XCircle, Calendar, Download, FileSpreadsheet, RefreshCw } from "lucide-react"
+import { ArrowLeft, Search, Filter, CheckCircle, Clock, XCircle, Calendar, Download, RefreshCw } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import {
     addDailyBill,

@@ -63,7 +63,7 @@ export async function GET(request: Request) {
       })
 
       const totalAmount = orderItems.reduce((sum, item) => sum + item.split_amount, 0)
-      const actualIncome = Number((totalAmount * 0.97).toFixed(2))
+      const actualIncome = Number((totalAmount * 0.92).toFixed(2))
 
       return NextResponse.json({
         player: name,

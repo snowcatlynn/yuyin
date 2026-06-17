@@ -132,7 +132,7 @@ export function PlayerSettlementPanel({ onBack }: PlayerSettlementPanelProps) {
   }
 
   return (
-    <div className="min-h-dvh flex flex-col bg-gradient-to-b from-muted/50 to-background">
+    <div className="min-h-dvh flex flex-col bg-linear-to-b from-muted/50 to-background">
       <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-xl border-b border-border px-4 py-3 flex items-center gap-3">
         <button
           onClick={onBack}
@@ -227,7 +227,7 @@ export function PlayerSettlementPanel({ onBack }: PlayerSettlementPanelProps) {
                   onClick={() => {
                     setActiveTab("date")
                     if (playerQuery.trim() && !dateSettlement && !isLoadingDate) {
-                      fetchDateSettlement(playerQuery.trim(), historyDate)
+                      fetchDateSettlement(playerQuery.trim(), historyDate).then(r => r)
                     }
                   }}
                   className={`flex-1 py-2 text-xs font-medium rounded-lg transition-colors truncate px-1 ${
@@ -290,7 +290,7 @@ export function PlayerSettlementPanel({ onBack }: PlayerSettlementPanelProps) {
                             {order.type} · {order.boss}
                           </div>
                         </div>
-                        <div className="text-right flex-shrink-0">
+                        <div className="text-right shrink-0">
                           <div className="text-sm font-bold text-primary">¥{order.split_amount}</div>
                           <div className="text-[10px] text-muted-foreground mt-1">
                             分账金额
