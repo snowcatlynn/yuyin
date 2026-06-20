@@ -7,6 +7,12 @@ import { formatDateTimeInAppTimeZone } from "@/lib/datetime"
 import * as XLSX from "xlsx"
 import { Button } from "@/components/ui/button"
 
+const PLATFORM_SHAREHOLDER_COUNT = 4
+
+function formatAmount(value: number) {
+  return Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/\.0+$/, "").replace(/(\.\d*[1-9])0+$/, "$1")
+}
+
 interface BillsPanelProps {
   onBack: () => void
 }
@@ -156,10 +162,15 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
   // Calculate stats dynamically for the settlement
   const displaySummary = useMemo(() => {
     if (!selectedSettlement) return null
+    const platformIncome = selectedSettlement.platform_income
+    const avgCommissionPerPerson = Number((platformIncome / PLATFORM_SHAREHOLDER_COUNT).toFixed(2))
+
     return {
       totalAmount: selectedSettlement.total_amount,
       totalPlayerIncome: selectedSettlement.total_player_income,
-      platformIncome: selectedSettlement.platform_income,
+      platformIncome,
+      participantCount: PLATFORM_SHAREHOLDER_COUNT,
+      avgCommissionPerPerson,
       orderCount: selectedSettlement.order_count,
     }
   }, [selectedSettlement])
@@ -387,7 +398,10 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
                     </div>
                     <div>
                       <span className="text-xs text-muted-foreground block mb-1">平台利润</span>
-                      <span className="text-lg font-semibold text-blue-600">¥{displaySummary.platformIncome}</span>
+                      <span className="text-lg font-semibold text-blue-600">
+                        ¥{formatAmount(displaySummary.platformIncome)}
+                        ({displaySummary.participantCount}人各{formatAmount(displaySummary.avgCommissionPerPerson)})
+                      </span>
                     </div>
                   </div>
 
