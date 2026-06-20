@@ -18,6 +18,7 @@ import {
   type PlayerSettlementSummary,
   type Package
 } from "@/lib/store"
+import { calculateSplitAmounts } from "@/lib/commission"
 import type { OrderType } from "@/lib/order-types"
 
 interface DispatchPanelProps {
@@ -246,7 +247,7 @@ export function DispatchPanel({ onBack, dispatcherName, onLogout }: DispatchPane
     setSubmitError("")
 
     try {
-      const perPerson = Math.floor(amount / validPlayers.length)
+      const splitAmounts = calculateSplitAmounts(amount, validPlayers.length)
       const orderNo = await generateOrderNo()
 
       const result = await addOrder({
@@ -257,7 +258,7 @@ export function DispatchPanel({ onBack, dispatcherName, onLogout }: DispatchPane
         players: validPlayers,
         amount,
         guarantee: currentGuarantee ? parseInt(currentGuarantee) : undefined,
-        split_amount: validPlayers.map(() => perPerson),
+        split_amount: splitAmounts,
         notes,
       })
 
@@ -709,7 +710,7 @@ export function DispatchPanel({ onBack, dispatcherName, onLogout }: DispatchPane
                       <span className="font-medium">¥{playerSettlement.total_amount}</span>
                     </div>
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">实际收入 (97%)</span>
+                      <span className="text-muted-foreground">实际收入 (92%)</span>
                       <span className="font-medium text-emerald-600">¥{playerSettlement.actual_income}</span>
                     </div>
                     <div className="text-xs text-muted-foreground">

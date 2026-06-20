@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { calculatePlayerPayout } from "@/lib/commission"
 import {
   getAdminSessionCookieName,
   verifyAdminSessionToken,
@@ -97,7 +98,7 @@ export async function POST(request: Request) {
     const marginDeductions: Record<string, number> = {}
     for (const player of playersInDb) {
       const gross = playerGrossIncome[player.name] || 0
-      const actual = Number((gross * 0.97).toFixed(2))
+      const actual = calculatePlayerPayout(gross)
       if (actual > 0) {
         const owed = Number(player.marginOwed)
         const deduction = Number(Math.min(owed, actual).toFixed(2))

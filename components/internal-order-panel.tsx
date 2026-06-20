@@ -16,6 +16,7 @@ import {
   searchPlayers,
   type Package,
 } from "@/lib/store"
+import { calculateSplitAmounts } from "@/lib/commission"
 import type { OrderType } from "@/lib/order-types"
 
 interface InternalOrderPanelProps {
@@ -176,7 +177,7 @@ export function InternalOrderPanel({ onBack }: InternalOrderPanelProps) {
     setSubmitError("")
 
     try {
-      const perPerson = Math.floor(amount / validPlayers.length)
+      const splitAmounts = calculateSplitAmounts(amount, validPlayers.length)
       const orderNo = await generateOrderNo()
 
       await addInternalOrder({
@@ -188,7 +189,7 @@ export function InternalOrderPanel({ onBack }: InternalOrderPanelProps) {
         players: validPlayers,
         amount,
         guarantee: currentGuarantee ? parseInt(currentGuarantee) : undefined,
-        split_amount: validPlayers.map(() => perPerson),
+        split_amount: splitAmounts,
         notes,
         confirm_ack: true,
       })

@@ -4,13 +4,19 @@ import { useState, useEffect, useCallback, useMemo } from "react"
 import { ArrowLeft, Calendar, Download, RefreshCw, Filter } from "lucide-react"
 import { getSettlements, getSettlementOrders, type Settlement, type Order } from "@/lib/store"
 import { formatDateTimeInAppTimeZone } from "@/lib/datetime"
+import { calculatePlayerPayout, calculatePlatformIncome, calculateShareholderPayout, PLATFORM_SHAREHOLDER_COUNT } from "@/lib/commission"
 import * as XLSX from "xlsx"
 import { Button } from "@/components/ui/button"
 
-const PLATFORM_SHAREHOLDER_COUNT = 4
+function formatAmount(value: number | string | null | undefined) {
+  const numericValue = typeof value === "number" ? value : Number(value ?? 0)
+  if (!Number.isFinite(numericValue)) {
+    return String(value ?? 0)
+  }
 
-function formatAmount(value: number) {
-  return Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/\.0+$/, "").replace(/(\.\d*[1-9])0+$/, "$1")
+  return Number.isInteger(numericValue)
+    ? String(numericValue)
+    : numericValue.toFixed(2).replace(/\.0+$/, "").replace(/(\.\d*[1-9])0+$/, "$1")
 }
 
 interface BillsPanelProps {
@@ -143,7 +149,7 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
     return Array.from(playerSummaryMap.entries())
       .map(([name, data]) => {
         const gross = data.total
-        const actual = Number((gross * 0.97).toFixed(2))
+        const actual = calculatePlayerPayout(gross)
         const marginDeduction = selectedSettlement.margin_deductions?.[name] ?? 0
         const finalPayout = Number((actual - marginDeduction).toFixed(2))
 
@@ -162,12 +168,13 @@ export function BillsPanel({ onBack }: BillsPanelProps) {
   // Calculate stats dynamically for the settlement
   const displaySummary = useMemo(() => {
     if (!selectedSettlement) return null
-    const platformIncome = selectedSettlement.platform_income
-    const avgCommissionPerPerson = Number((platformIncome / PLATFORM_SHAREHOLDER_COUNT).toFixed(2))
+    const platformIncome = calculatePlatformIncome(selectedSettlement.total_amount)
+    const totalPlayerIncome = calculatePlayerPayout(selectedSettlement.total_amount)
+    const avgCommissionPerPerson = calculateShareholderPayout(platformIncome, PLATFORM_SHAREHOLDER_COUNT)
 
     return {
       totalAmount: selectedSettlement.total_amount,
-      totalPlayerIncome: selectedSettlement.total_player_income,
+      totalPlayerIncome,
       platformIncome,
       participantCount: PLATFORM_SHAREHOLDER_COUNT,
       avgCommissionPerPerson,

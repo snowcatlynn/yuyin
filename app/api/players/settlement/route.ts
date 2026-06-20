@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { calculatePlayerPayout } from "@/lib/commission"
 import { parseDateOnly } from "@/lib/server/order-mapper"
 
 export const dynamic = 'force-dynamic'
@@ -63,7 +64,7 @@ export async function GET(request: Request) {
       })
 
       const totalAmount = orderItems.reduce((sum, item) => sum + item.split_amount, 0)
-      const actualIncome = Number((totalAmount * 0.92).toFixed(2))
+      const actualIncome = calculatePlayerPayout(totalAmount)
 
       return NextResponse.json({
         player: name,
@@ -115,7 +116,7 @@ export async function GET(request: Request) {
     // For weekly summary, sum split amounts only for completed orders
     const completedOrders = orderItems.filter(o => o.status === "completed")
     const totalAmount = completedOrders.reduce((sum, item) => sum + item.split_amount, 0)
-    const actualIncome = Number((totalAmount * 0.97).toFixed(2))
+    const actualIncome = calculatePlayerPayout(totalAmount)
 
     return NextResponse.json({
       player: name,
@@ -155,7 +156,7 @@ export async function GET(request: Request) {
   })
 
   const totalAmount = orderItems.reduce((sum, item) => sum + item.split_amount, 0)
-  const actualIncome = Number((totalAmount * 0.97).toFixed(2))
+  const actualIncome = calculatePlayerPayout(totalAmount)
 
   return NextResponse.json({
     player: name,

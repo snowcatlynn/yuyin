@@ -23,6 +23,7 @@ import { formatDateInAppTimeZone, formatDateTimeInAppTimeZone } from "@/lib/date
 import * as XLSX from "xlsx"
 import { BillsPanel } from "@/components/bills-panel"
 import { PlayersPanel } from "@/components/players-panel"
+import { calculatePlayerPayout } from "@/lib/commission"
 
 import { type AdminUser } from "@/lib/order-types"
 
@@ -424,7 +425,7 @@ export function AdminPanel({ onBack }: AdminPanelProps) {
     })
     const playerSummary = Array.from(playerSummaryMap.entries()).map(([name, data]) => {
       const gross = data.total
-      const actual = Number((gross * 0.97).toFixed(2))
+      const actual = calculatePlayerPayout(gross)
       const marginDeduction = customSettlement?.margin_deductions?.[name] ?? 0
       const finalPayout = Number((actual - marginDeduction).toFixed(2))
 
