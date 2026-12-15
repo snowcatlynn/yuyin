@@ -30,9 +30,9 @@ export async function POST(request: Request) {
     )
   }
 
-  // 1. Check if user table is empty and auto-seed if needed
+  // 1. Check if user table is empty and auto-seed if needed (only in non-production)
   const userCount = await prisma.user.count()
-  if (userCount === 0) {
+  if (process.env.NODE_ENV !== "production" && userCount === 0) {
     await prisma.user.create({
       data: {
         username: "admin",
