@@ -62,3 +62,82 @@ export function getAdminSessionCookieOptions() {
 export function getAdminSessionCookieName() {
   return SESSION_COOKIE_NAME
 }
+
+export interface SetupTokenPayload {
+  username: string
+  displayName: string
+  permissions: {
+    canReadPlayers: boolean
+    canWritePlayers: boolean
+    canWritePlayerMargin: boolean
+    canWritePlayerRating: boolean
+    canWritePlayerStatus: boolean
+    canReadOrders: boolean
+    canWriteOrders: boolean
+    canReadBills: boolean
+    canWriteBills: boolean
+    canReadSettlements: boolean
+    canWriteSettlements: boolean
+    canReadTypes: boolean
+    canWriteTypes: boolean
+  }
+  expires: string
+}
+
+function getShanghaiTimeString(date: Date): string {
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  })
+  const parts = formatter.formatToParts(date)
+  const findPart = (type: string) => parts.find((p) => p.type === type)?.value ?? "00"
+  return `${findPart("year")}-${findPart("month")}-${findPart("day")} ${findPart("hour")}:${findPart(
+    "minute"
+  )}:${findPart("second")}`
+}
+
+export function verifySetupToken(token: string | undefined | null): SetupTokenPayload | null {
+  if (!token) return null
+
+  try {
+    const parts = token.split(".")
+    if (parts.length !== 2) return null
+
+    const [payloadB64, signature] = parts
+    const expectedSignature = createHmac("sha256", getSessionSecret())
+      .update(payloadB64)
+      .digest("hex")
+
+    if (!safeEqual(signature, expectedSignature)) {
+      return null
+    }
+
+    const payloadJson = Buffer.from(payloadB64, "base64url").toString("utf-8")
+    const payload = JSON.parse(payloadJson) as SetupTokenPayload
+
+    if (
+      !payload.username ||
+      !payload.displayName ||
+      !payload.permissions ||
+      typeof payload.expires !== "string"
+    ) {
+      return null
+    }
+
+    const currentShanghaiTime = getShanghaiTimeString(new Date())
+    if (currentShanghaiTime > payload.expires) {
+      return null
+    }
+
+    return payload
+  } catch {
+    return null
+  }
+}
+
